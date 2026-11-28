@@ -95,8 +95,19 @@
     return c;
   }
 
+  // PERCLOS (fleet/eyes.py): share of closed frames in the window ending at each frame, null until full
+  function perclos(closed, fps, windowS) {
+    var n = Math.round(fps * windowS), out = new Array(closed.length).fill(null), cs = [0];
+    for (var i = 0; i < closed.length; i++) cs.push(cs[i] + closed[i]);
+    for (var j = n - 1; j < closed.length; j++) out[j] = (cs[j + 1] - cs[j + 1 - n]) / n;
+    return out;
+  }
+  function measuredPerclos(p, tpr, fpr) { return p * tpr + (1 - p) * fpr; }
+  function correctedPerclos(m, tpr, fpr) { return Math.min(1, Math.max(0, (m - fpr) / (tpr - fpr))); }
+
   var api = { BEHAVIOURS: BEHAVIOURS, COST: COST, predictedL100: predictedL100, monthlyCost: monthlyCost,
               scenario: scenario, normCdf: normCdf, normInv: normInv, power: power, branchesNeeded: branchesNeeded,
-              weeksNeeded: weeksNeeded, policyCost: policyCost };
+              weeksNeeded: weeksNeeded, policyCost: policyCost, perclos: perclos, measuredPerclos: measuredPerclos,
+              correctedPerclos: correctedPerclos };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; } else { root.FleetCore = api; }
 })(this);

@@ -1,7 +1,7 @@
 ---
 title: ""
 pagetitle: "Telemetria de Frota — Estudo de Caso"
-description: "Quais hábitos ao volante custam combustível, quais caminhões estão perto de falhar e o que uma câmera na cabine enxerga dentro do próprio aparelho. 22 milhões de amostras OBD-II, painel com efeitos fixos, LightGBM com SHAP fora do tempo, risco de falha em caminhões Scania com a matriz de custo do próprio desafio, MobileNetV2 int8 rodando no navegador e o poder de um teste de treinamento sorteado por filial."
+description: "Quais hábitos ao volante custam combustível, quais caminhões estão perto de falhar e o que uma câmera na cabine enxerga dentro do próprio aparelho. 22 milhões de amostras OBD-II, painel com efeitos fixos, LightGBM com SHAP fora do tempo, risco de falha em caminhões Scania com a matriz de custo do próprio desafio, um modelo de olhos testado em pessoas e numa câmera que nunca viu, rodando no navegador como alarme de PERCLOS, e o poder de um teste de treinamento sorteado por filial."
 toc: false
 ---
 
@@ -10,7 +10,7 @@ toc: false
 # Telemetria de Frota: Condução, Consumo, Manutenção e Câmera Embarcada
 
 <p style="font-family:'IBM Plex Mono',monospace; font-size:.8rem; letter-spacing:.02em;">
-Painel com efeitos fixos · LightGBM · SHAP · Alertas sensíveis a custo · MobileNetV2 · ONNX int8 · DuckDB · dbt · Spark · MLflow · Sorteio por conglomerado · 23 testes
+Painel com efeitos fixos · LightGBM · SHAP · Alertas sensíveis a custo · CNN de olhos · PERCLOS · ONNX int8 · MediaPipe · DuckDB · dbt · Spark · MLflow · Sorteio por conglomerado · 35 testes
 </p>
 :::
 
@@ -22,7 +22,8 @@ a câmera da cabine já coletam os dados. Quatro perguntas transformam isso em d
 ao volante aumentam o consumo depois de tirar o efeito do veículo, da via e do clima, e quanto vale
 um programa de treinamento em reais por mês? Quais caminhões devem ir para a oficina nesta semana,
 sabendo que uma falha perdida custa muito mais que uma inspeção antecipada? Um modelo pequeno
-consegue ver um motorista ao telefone sem mandar nenhuma imagem para fora da cabine? E quantos
+na câmera consegue perceber quando os olhos do motorista estão fechando, sem mandar nenhuma imagem
+para fora da cabine, e até onde dá para confiar no alarme dele? E quantos
 caminhões, filiais e semanas são precisos para provar que o treinamento economizou de 3% a 5% de
 combustível?
 :::
@@ -44,10 +45,12 @@ treino, 2.272 dos quais tiveram o Componente X reparado durante o estudo, mais a
 e teste em que o histórico de cada caminhão para numa leitura sorteada, como acontece quando o
 modelo é usado na prática.
 
-**Câmera.** O Driver Behavior Image Dataset (Mendeley Data, CC BY 4.0): **464 fotos** de
-motoristas em carros e ônibus em Bangladesh, em cinco classes (condução segura, fazendo curva,
-falando ao telefone, digitando, outras atividades). Não tem classe de sonolência nem identificação
-do motorista.
+**Câmera.** A MRL Eye Dataset (Fusek, 2018): **84.898 imagens infravermelhas de olhos de 37
+pessoas**, capturadas por três sensores diferentes, cada uma marcada como aberta ou fechada e com a
+pessoa, óculos, reflexo e iluminação. Uma segunda câmera testa o modelo fora do seu domínio: a
+Annotated Drowsiness Detection Dataset gravada com um Raspberry Pi 5 (Isworo e Liawatimena, 2025, CC
+BY 4.0), quadros do rosto inteiro em luz visível com cada olho marcado numa caixa, separados pelos
+autores em quadros de treino (158 olhos fechados e 968 abertos) e de teste (49 fechados, 225 abertos) das mesmas três pessoas.
 
 **Preço do diesel.** O levantamento semanal de preços de revenda da ANP, diesel S10, por estado,
 semana encerrada em 28 de novembro de 2026: **R$ 7,24 por litro** na média do país.
@@ -58,16 +61,16 @@ semana encerrada em 28 de novembro de 2026: **R$ 7,24 por litro** na média do p
 
 Escolha um perfil de condução e uma frota e veja o consumo previsto e a conta de diesel; acompanhe
 uma viagem segundo a segundo com seus eventos bruscos; escolha o limiar de alerta para a oficina e
-veja o que ele pega e quanto custa; rode o modelo da câmera neste aparelho, em imagens de exemplo ou
-na sua própria webcam; e dimensione o teste de treinamento. Nada do que você digita ou filma sai da
+veja o que ele pega e quanto custa; veja como os erros do modelo de olhos viram falsos alarmes de sonolência
+e rode o modelo ao vivo na sua webcam; e dimensione o teste de treinamento. Nada do que você digita ou filma sai da
 página.
 
 ```{=html}
-<link rel="stylesheet" href="../../assets/case16/sim.css?v=1">
-<div id="flt-app" data-src="../../assets/case16/data.json?v=1" data-base="../../assets/case16/"></div>
+<link rel="stylesheet" href="../../assets/case16/sim.css?v=2">
+<div id="flt-app" data-src="../../assets/case16/data.json?v=2" data-base="../../assets/case16/"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-<script src="../../assets/case16/core.js?v=1"></script>
-<script src="../../assets/case16/sim.js?v=1"></script>
+<script src="../../assets/case16/core.js?v=2"></script>
+<script src="../../assets/case16/sim.js?v=2"></script>
 ```
 :::
 
@@ -104,18 +107,30 @@ limiar de alerta é escolhido numa cópia dos caminhões de treino cortada numa 
 arquivo de validação, **minimizando a matriz de custo do próprio desafio** (um alerta custa de 7 a
 10; uma falha perdida ou avisada tarde, de 200 a 500). O arquivo de validação só é usado no fim.
 
-**Câmera.** MobileNetV2 pré-treinada no ImageNet, com os últimos blocos e uma cabeça nova ajustados em
-PyTorch sobre quatro recortes aleatórios por imagem. Sem identificação do motorista, as imagens são
-agrupadas em **blocos de captura** (hora do EXIF; novo bloco depois de 3 minutos sem foto ou de 10
-minutos): 20 blocos, e uma validação cruzada em cinco dobras mantém cada bloco inteiro, de modo
-que cada imagem é avaliada por um modelo que nunca viu o seu bloco. O modelo que vai para a página é
-um desses modelos de dobra, aquele cujos blocos separados cobrem todas as classes, então as imagens de
-exemplo do app (das suas 93 imagens separadas) também são inéditas para ele. Os 14 primeiros
-blocos da rede ficam com os pesos do ImageNet e sua saída é calculada uma vez só, o que deixa o
-treino rápido em CPU. O modelo é
-exportado para ONNX e quantizado para int8 (estático, por canal, calibrado em imagens de treino). O
-repositório traz a interface do Label Studio e um script que manda para a próxima rodada de rotulagem
-as imagens em que o modelo mais hesita (menor margem entre as duas classes mais prováveis).
+**Câmera: estado do olho, depois PERCLOS.** Um alarme de sonolência precisa saber, várias vezes por
+segundo, se os olhos estão abertos ou fechados; o PERCLOS, a parcela do tempo com os olhos fechados
+no último minuto, é a medida mais usada na pesquisa sobre fadiga (Sommer e Golz, 2010). O modelo de
+olhos é uma rede convolucional pequena (quatro blocos 3×3, cerca de 60 mil pesos) sobre recortes
+cinza de 48 × 48, treinada em PyTorch com espelhamento, contraste e deslocamento. Toda avaliação
+mantém **cada pessoa inteira de um lado só**: cinco dobras agrupadas por pessoa, e cada imagem é
+avaliada por um modelo que nunca viu aquele rosto. Uma regressão logística nos pixels passa pelas
+mesmas dobras como referência, e de novo em dobras sorteadas, para medir quanto uma separação que
+mistura pessoas favorece o modelo. O modelo que vai para a página é treinado com as 37 pessoas,
+exportado para ONNX e quantizado para int8.
+
+Um classificador com taxa de acerto TPR em olho fechado e taxa de alarme falso FPR em olho aberto
+mede p·TPR + (1 − p)·FPR no lugar da parcela verdadeira p de olho fechado. Por isso o que importa
+para o alarme é o erro de cada pessoa, não o acerto geral: as taxas são calculadas pessoa por
+pessoa, nas 25 pessoas com pelo menos 100 imagens de cada estado.
+
+**Outra câmera.** O modelo, sem nenhum novo treino, é aplicado às caixas dos olhos dos quadros do
+Raspberry Pi. O tamanho do recorte e o limiar de decisão são escolhidos nos quadros de treino da
+base, e os resultados são lidos nos quadros de teste. São as mesmas três pessoas em outros quadros,
+que é o que faz uma calibração por câmera e por motorista nos primeiros minutos de uso.
+
+**No aparelho.** No app, o Face Landmarker da MediaPipe (Kartynnik et al., 2019) acha os cantos dos
+olhos na imagem da webcam, os dois olhos são recortados tão justos quanto as caixas que funcionaram
+melhor, e o modelo int8 roda no navegador com o onnxruntime-web.
 
 **Teste de treinamento.** O treinamento é sorteado por filial, para que motoristas que dividem o
 pátio não contaminem o grupo de controle. A variância da média de consumo de uma filial junta a
@@ -153,19 +168,33 @@ A discriminação é modesta: AUC de 0,79 em caminhões de treino fora da dobra 
 sorteadas, **0,64 na validação**. Com falhas tão raras e perdas tão caras, a regra certa alerta muito e
 deixa a oficina triar: o valor está em não perder falhas, não em precisão.
 
-**Câmera: o caminho funciona, esta base não ensina a tarefa.** O arquivo int8 tem **2,6 MB**
-(8,9 MB em ponto flutuante), concorda com o modelo em ponto flutuante em 92% das
-imagens separadas, e uma imagem leva **21,0 ms** em uma thread de CPU. Mas em blocos de captura
-que nunca viu, o modelo acerta **29% das imagens** (F1 macro 0,32), abaixo dos 33% de
-chutar sempre a classe mais comum. O motivo está nos dados: cada classe foi fotografada em sessões
-próprias (as classes de telefone só em seis dos 20 blocos, a curva quase toda em outra sequência),
-então o cenário entrega a classe. Um modelo linear sobre as características do ImageNet mostra isso:
-**51% com dobras sorteadas, 15% com dobras agrupadas por bloco**. Uma separação
-aleatória teria mostrado mais que o triplo do número honesto, com o modelo reconhecendo o ônibus,
-não o telefone. É
-por isso que a separação importa, e por isso uma frota precisa de imagens próprias rotuladas,
-separadas por motorista, antes de qualquer número de acerto. A aba da câmera mostra a parte que roda
-no aparelho (carga, pré-processamento, inferência int8, latência) com este modelo.
+**Câmera: 95,1% em pessoas que nunca viu, mas o alarme depende da pessoa.** Nas cinco dobras
+agrupadas por pessoa, o modelo de olhos acerta **95,1%** das imagens (AUC 0,989): pega
+**95,0%** dos olhos fechados e dá **4,7%** dos olhos abertos como fechados. A referência de
+pixels acerta 87,0% (AUC 0,929); em dobras sorteadas a mesma referência mostra 91,8%,
+então misturar pessoas entre treino e teste a teria favorecido em quase cinco pontos. Óculos sobem
+os alarmes falsos em olho aberto de 2,5% para **12,2%**, e reflexo forte, de 3,3% para
+10,9%. A diferença entre pessoas é o resultado que importa para um produto: a pessoa mediana tem
+1,8% dos olhos abertos dados como fechados, o pior décimo 24%. Para um motorista com os
+olhos fechados de verdade 10% do tempo, o PERCLOS medido vai de **8,3% a 30,7%** conforme a
+pessoa (do percentil 10 ao 90): sem calibração, um alarme em 15% toca o dia inteiro para alguns
+motoristas e nunca para outros. O arquivo int8 tem **73 KB** (244 KB em ponto flutuante),
+concorda com o modelo em ponto flutuante em 99,85% das imagens e leva **0,17 ms por olho**
+em uma thread de CPU.
+
+**Numa câmera que nunca viu, a ordem se mantém e o limiar muda.** Nos quadros de teste do Raspberry
+Pi, em luz visível comum contra o infravermelho do treino, a AUC é **0,987**. Mas no limiar
+padrão o modelo pega só **63%** dos olhos fechados (0,4% de alarmes falsos), e o PERCLOS sai
+baixo: 10% de verdade aparecem como 6,7%. Com o limiar escolhido nos quadros de treino da mesma
+câmera, a detecção volta a **90%**, com 3,6% de alarmes falsos, e os 10% aparecem como 12,2%.
+A caixa justa do olho funciona melhor; um recorte 2,4 vezes mais largo derruba a AUC para 0,90.
+Calibrar por câmera e por motorista não é um ajuste fino, é o passo que torna o alarme usável.
+
+Uma primeira versão deste módulo tentou classificar distração (telefone, digitação) numa base pública
+de 464 fotos. Em sessões de captura que nunca viu, ela errou mais do que chutar sempre a classe mais
+comum, porque cada classe tinha sido fotografada em sessões próprias e o cenário entregava a classe
+(51% com dobras sorteadas, 15% com dobras agrupadas por sessão). Essa falha é o motivo de toda
+separação aqui manter uma pessoa, ou uma câmera, de um lado só.
 
 **Tamanho do teste.** Com 15 caminhões por filial durante 8 semanas, variação semanal de 10%, 12,8%
 entre caminhões do mesmo modelo e ICC de 0,1, detectar **economia de 5% pede 17 filiais por braço, 4%
@@ -183,9 +212,10 @@ separa o comportamento do carro, do mês, do clima e do tipo de via, mas quem fr
 escolher vias mais movimentadas de um jeito que as células de GPS não captam. O combustível é
 calculado pelo fluxo de ar, não medido na bomba. As variáveis da Scania são anonimizadas e o desafio
 avisa que as frequências de reparo e de leitura podem ter sido alteradas, então os custos estão nas
-unidades do desafio. A base de imagens tem poucos motoristas diferentes, nenhuma classe de sonolência
-e nenhuma identificação de motorista; a separação por bloco de captura ainda pode deixar um motorista
-cujas fotos atravessam dois blocos dos dois lados. O planejador supõe o mesmo efeito do treinamento
+unidades do desafio. O modelo de olhos foi treinado com 37 pessoas, a maioria homens, em
+infravermelho; a segunda câmera tem três pessoas, e uma webcam à luz do dia é um terceiro domínio,
+por isso o app usa o limiar recalibrado em luz visível. O PERCLOS feito só do estado do olho não vê
+cabeceio nem bocejo, e as piscadas e os microcochilos do simulador são sintéticos. O planejador supõe o mesmo efeito do treinamento
 em todas as filiais.
 :::
 
@@ -196,7 +226,7 @@ Este é o
 <a href="../oquant.html#packages">pacote de Previsão sob Medida</a> aplicado a telemetria de frota. Nas
 suas viagens, ordens de serviço e câmeras, as mesmas peças dão uma nota de condução que separa hábito
 de rota e veículo, os reais em jogo por hábito, um alerta de oficina ajustado ao custo de uma quebra
-para você, um modelo de câmera que roda no aparelho e um teste de treinamento dimensionado antes de
+para você, um alarme de sonolência que roda na câmera, calibrado por câmera e por motorista, e um teste de treinamento dimensionado antes de
 começar.
 :::
 
@@ -215,7 +245,9 @@ pytest -v
 python -m fleet.cli ved        # VED para Parquet (DuckDB), depois dbt build
 python -m fleet.cli drive      # painel, LightGBM fora do tempo, SHAP (MLflow)
 python -m fleet.cli scania     # risco de falha e limiar de alerta
-python -m fleet.cli camera     # MobileNetV2, ONNX int8, latência, próximo lote de rotulagem
+python -m fleet.cli eyes       # estado do olho em dobras por pessoa, ONNX int8, latência
+python -m fleet.cli eyes-cross # o mesmo modelo na câmera do Raspberry Pi, recorte e limiar
+python -m fleet.cli camera     # primeira versão: fotos de distração, mantida como registro
 python -m fleet.cli anp        # preços do diesel S10
 python -m fleet.cli export     # dados da página
 ```
@@ -225,12 +257,15 @@ python -m fleet.cli export     # dados da página
 ::: {.rh-section}
 ## Referências
 
-Dados: Oh, LeBlanc e Peng, Vehicle Energy Dataset (Apache-2.0); Scania CV AB, SCANIA Component X dataset, Swedish National Data Service (CC BY 4.0); Sahin Afridi et al., Driver Behavior Image Dataset, Mendeley Data (CC BY 4.0); ANP, Levantamento de Preços de Combustíveis, série semanal por estado.
+Dados: Oh, LeBlanc e Peng, Vehicle Energy Dataset (Apache-2.0); Scania CV AB, SCANIA Component X dataset, Swedish National Data Service (CC BY 4.0); Fusek, MRL Eye Dataset; Isworo e Liawatimena, Annotated Drowsiness Detection Dataset captured using Raspberry Pi 5, Mendeley Data (CC BY 4.0); Sahin Afridi et al., Driver Behavior Image Dataset, Mendeley Data (CC BY 4.0, primeira versão); ANP, Levantamento de Preços de Combustíveis, série semanal por estado.
 
 - Ayuso, M., Guillen, M. and Nielsen, J. P. (2019). Improving automobile insurance ratemaking using telematics: incorporating mileage and driver behaviour data. *Transportation*, 46(3), 735-752. [doi:10.1007/s11116-018-9890-7](https://doi.org/10.1007/s11116-018-9890-7)
 - Barkenbus, J. N. (2010). Eco-driving: An overlooked climate change initiative. *Energy Policy*, 38(2), 762-769. [doi:10.1016/j.enpol.2009.10.021](https://doi.org/10.1016/j.enpol.2009.10.021)
+- Fusek, R. (2018). Pupil Localization Using Geodesic Distance. *Lecture Notes in Computer Science*, 433-444. [doi:10.1007/978-3-030-03801-4_38](https://doi.org/10.1007/978-3-030-03801-4_38)
 - Guo, F. and Fang, Y. (2013). Individual driver risk assessment using naturalistic driving data. *Accident Analysis & Prevention*, 61, 3-9. [doi:10.1016/j.aap.2012.06.014](https://doi.org/10.1016/j.aap.2012.06.014)
 - Huang, Y., Ng, E. C. Y., Zhou, J. L., Surawski, N. C., Chan, E. F. C. and Hong, G. (2018). Eco-driving technology for sustainable road transport: A review. *Renewable and Sustainable Energy Reviews*, 93, 596-609. [doi:10.1016/j.rser.2018.05.030](https://doi.org/10.1016/j.rser.2018.05.030)
+- Isworo, N. and Liawatimena, S. (2025). Annotated Drowsiness Detection Dataset Captured Using Raspberry Pi 5. *Mendeley Data*. [doi:10.17632/chvz7vh2dc.1](https://doi.org/10.17632/chvz7vh2dc.1)
+- Kartynnik, Y., Ablavatski, A., Grishchenko, I. and Grundmann, M. (2019). Real-time Facial Surface Geometry from Monocular Video on Mobile GPUs. *arXiv*. [doi:10.48550/arXiv.1907.06724](https://doi.org/10.48550/arXiv.1907.06724)
 - Kharazian, Z., Lindgren, T., Magnússon, S., Steinert, O. and Andersson Reyna, O. (2025). SCANIA Component X dataset: a real-world multivariate time series dataset for predictive maintenance. *Scientific Data*, 12(1). [doi:10.1038/s41597-025-04802-6](https://doi.org/10.1038/s41597-025-04802-6)
 - Lindgren, T., Steinert, O., Andersson Reyna, O., Kharazian, Z. and Magnússon, S. (2024). SCANIA Component X Dataset: A Real-World Multivariate Time Series Dataset for Predictive Maintenance. *Scania CV AB*. [doi:10.5878/jvb5-d390](https://doi.org/10.5878/jvb5-d390)
 - Oh, G., Leblanc, D. J. and Peng, H. (2022). Vehicle Energy Dataset (VED), A Large-Scale Dataset for Vehicle Energy Consumption Research. *IEEE Transactions on Intelligent Transportation Systems*, 23(4), 3302-3312. [doi:10.1109/TITS.2020.3035596](https://doi.org/10.1109/TITS.2020.3035596)
@@ -240,4 +275,5 @@ Dados: Oh, LeBlanc e Peng, Vehicle Energy Dataset (Apache-2.0); Scania CV AB, SC
 - Sahin Afridi, A., Kafy, A., Nessa Moon, M. N. and Shakil, M. S. (2024). Driver Behavior Image Dataset. *Mendeley Data*. [doi:10.17632/6y3g6vs2k4.2](https://doi.org/10.17632/6y3g6vs2k4.2)
 - Sandler, M., Howard, A., Zhu, M., Zhmoginov, A. and Chen, L. C. (2018). MobileNetV2: Inverted Residuals and Linear Bottlenecks. *2018 IEEE/CVF Conference on Computer Vision and Pattern Recognition*, 4510-4520. [doi:10.1109/CVPR.2018.00474](https://doi.org/10.1109/CVPR.2018.00474)
 - Schall, D. L. and Mohnen, A. (2017). Incentivizing energy-efficient behavior at work: An empirical investigation using a natural field experiment on eco-driving. *Applied Energy*, 185, 1757-1768. [doi:10.1016/j.apenergy.2015.10.163](https://doi.org/10.1016/j.apenergy.2015.10.163)
+- Sommer, D. and Golz, M. (2010). Evaluation of PERCLOS based current fatigue monitoring technologies. *2010 Annual International Conference of the IEEE Engineering in Medicine and Biology*, 4456-4459. [doi:10.1109/iembs.2010.5625960](https://doi.org/10.1109/iembs.2010.5625960)
 :::

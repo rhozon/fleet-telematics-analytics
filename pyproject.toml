@@ -14,7 +14,7 @@ dependencies = ["numpy>=1.26", "pandas>=2.1", "pyarrow>=14", "duckdb>=1.1", "dbt
                 "scikit-learn>=1.4", "lightgbm>=4.0"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "pyspark>=3.5,<4"]
+dev = ["pytest>=8", "pyspark>=3.5,<4", "pillow>=10"]
 ml = ["shap>=0.45", "mlflow>=2.12", "torch>=2.2", "torchvision>=0.17", "onnx>=1.16", "onnxruntime>=1.18", "pillow>=10"]
 
 [tool.setuptools.packages.find]

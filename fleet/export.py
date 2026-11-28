@@ -85,12 +85,13 @@ def build_site(results: Path, work: Path) -> Path:
     anp = json.loads((results / "anp_diesel.json").read_text())
     sc = json.loads((results / "scania_summary.json").read_text())
     curve = pd.read_csv(results / "scania_threshold_validation.csv")
-    cam_s = json.loads((results / "camera_summary.json").read_text())
+    eyes_s = json.loads((results / "eyes_summary.json").read_text())
+    eyes_pp = pd.read_csv(results / "eyes_per_person.csv")
+    cross = results / "eyes_cross_camera.json"
 
     t = load_trips()
     oot = out_of_time(t)
     trips = example_trips(oot["test"], oot["pred"], work)
-    examples = camera_examples(results, results / "site_images")
 
     site = {
         "drive": {
@@ -111,8 +112,9 @@ def build_site(results: Path, work: Path) -> Path:
         "trips": trips,
         "scania": {**{k: v for k, v in sc.items()},
                    "curve": curve.round(3).to_dict(orient="list")},
-        "camera": {k: v for k, v in cam_s.items() if k not in ("image_root", "export_heldout", "oof_correct")}
-                  | {"examples": examples},
+        "eyes": eyes_s | {"people_errors": [{"tpr": r(p.tpr, 4), "fpr": r(p.fpr, 4), "n": int(p.n)}
+                                            for p in eyes_pp.sort_values("fpr").itertuples()]}
+                | ({"cross_camera": json.loads(cross.read_text())} if cross.exists() else {}),
     }
     out = results / "site.json"
     out.write_text(json.dumps(site, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")

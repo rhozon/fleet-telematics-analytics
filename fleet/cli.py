@@ -245,6 +245,155 @@ def cmd_camera(args):
     print(json.dumps({k: v for k, v in summary.items() if k not in ("oof_correct", "export_heldout")}, indent=1))
 
 
+def cmd_eyes(args):
+    """Eye state on the MRL Eye Dataset: out-of-fold predictions from five folds grouped by person,
+    a pixel logistic-regression baseline on the same folds (and on random folds, to measure the leak),
+    error rates per person, the model trained on everyone exported to ONNX and int8."""
+    from sklearn.metrics import roc_auc_score
+    from sklearn.model_selection import StratifiedKFold
+
+    from . import camera as cam
+    from . import eyes
+
+    zip_path = DATA / "mrl-eye" / "mrlEyes_2018_01.zip"
+    out = WORK / "eyes"
+    out.mkdir(parents=True, exist_ok=True)
+    df = eyes.index_mrl(zip_path)
+    cache = out / f"mrl_{eyes.SIZE}.npy"
+    if cache.exists():
+        X = np.load(cache)
+    else:
+        X = eyes.load_mrl(zip_path, list(df.member))
+        np.save(cache, X)
+    y = df.open.to_numpy()                       # 1 open, 0 closed; the models score P(closed)
+    closed = 1 - y
+    folds = eyes.subject_folds(df.subject.to_numpy(), k=5)
+    oof = np.zeros(len(df))
+    sub_rng = np.random.default_rng(1)
+
+    def subsample(idx):                          # consecutive video frames are near copies
+        return idx if len(idx) <= args.max_train else np.sort(sub_rng.choice(idx, args.max_train, replace=False))
+
+    for i, (tr, te) in enumerate(folds):
+        tr = subsample(tr)
+        m = eyes.train(X[tr], y[tr], epochs=args.epochs, seed=i)
+        oof[te] = eyes.prob_closed(m, X[te])
+        print(f"fold {i}: {df.subject.iloc[te].nunique()} people, AUC {roc_auc_score(closed[te], oof[te]):.4f}", flush=True)
+    base_subj = eyes.pixel_baseline(X, y, folds)
+    rand = list(StratifiedKFold(5, shuffle=True, random_state=0).split(X, y))
+    base_rand = eyes.pixel_baseline(X, y, rand)
+
+    def rates(p, mask=None, t=0.5):
+        mask = np.ones(len(p), bool) if mask is None else mask
+        c, hit = closed[mask], p[mask] >= t
+        return {"n": int(mask.sum()), "accuracy": float((hit == c.astype(bool)).mean()),
+                "tpr": float(hit[c == 1].mean()) if (c == 1).any() else None,
+                "fpr": float(hit[c == 0].mean()) if (c == 0).any() else None}
+
+    per_subject = []
+    for s, g in df.groupby("subject"):
+        r = rates(oof, df.subject.eq(s).to_numpy())
+        if r["tpr"] is not None and r["fpr"] is not None:
+            per_subject.append({"subject": s, **r, "measured_at_10pct": eyes.measured_perclos(0.10, r["tpr"], r["fpr"])})
+    ps = pd.DataFrame(per_subject)
+    ps.to_csv(RESULTS / "eyes_per_person_all.csv", index=False)
+    np.save(out / "oof_prob_closed.npy", oof)
+    kept, per_person = eyes.person_summary(ps, df)
+    breakdown = {}
+    for col, labels in (("glasses", {0: "no", 1: "yes"}), ("reflections", {0: "none", 1: "low", 2: "high"}),
+                        ("good_light", {0: "bad", 1: "good"}), ("sensor", {1: "RealSense SR300", 2: "IDS", 3: "Aptina"})):
+        breakdown[col] = {labels[v]: rates(oof, df[col].eq(v).to_numpy()) for v in sorted(df[col].unique())}
+
+    all_idx = subsample(np.arange(len(df)))
+    final = eyes.train(X[all_idx], y[all_idx], epochs=args.epochs, seed=99)
+    fp32, int8 = out / "eyes_fp32.onnx", out / "eyes_int8.onnx"
+    eyes.export_onnx(final, fp32)
+    rng = np.random.default_rng(0)
+    calib = eyes._batch(X, rng.choice(len(X), 200, replace=False), None).numpy()
+    cam.quantize_int8(fp32, int8, calib)
+    chk = rng.choice(len(X), 2000, replace=False)
+    pt, p32, p8 = eyes.prob_closed(final, X[chk]), eyes.onnx_prob_closed(fp32, X[chk]), eyes.onnx_prob_closed(int8, X[chk])
+    assert np.allclose(pt, p32, atol=1e-4)
+    overall = rates(oof)
+    summary = {
+        "images": int(len(df)), "people": int(df.subject.nunique()), "closed_share": float(closed.mean()),
+        "folds": 5, "epochs": args.epochs, "size": eyes.SIZE, "max_train": args.max_train,
+        "cnn": {"auc": float(roc_auc_score(closed, oof)), **overall},
+        "pixel_baseline_by_person": {"auc": float(roc_auc_score(closed, base_subj)), **rates(base_subj)},
+        "pixel_baseline_random_folds": {"auc": float(roc_auc_score(closed, base_rand)), **rates(base_rand)},
+        "per_person": per_person,
+        "breakdown": breakdown,
+        "int8_agreement": float(((p8 >= 0.5) == (p32 >= 0.5)).mean()),
+        "int8_max_abs_diff": float(np.abs(p8 - p32).max()),
+        "size_fp32_kb": fp32.stat().st_size / 1e3, "size_int8_kb": int8.stat().st_size / 1e3,
+        "latency_fp32": eyes.latency_ms(fp32), "latency_int8": eyes.latency_ms(int8),
+    }
+    save_json(summary, RESULTS / "eyes_summary.json")
+    kept.to_csv(RESULTS / "eyes_per_person.csv", index=False)
+    with mlflow_run("eyes-mrl-cnn") as mf:
+        mf.log_params({"epochs": args.epochs, "size": eyes.SIZE, "folds": 5})
+        mf.log_metrics({"auc": summary["cnn"]["auc"], "tpr": overall["tpr"], "fpr": overall["fpr"],
+                        "latency_int8_ms": summary["latency_int8"]["median_ms"]})
+    print(json.dumps({k: v for k, v in summary.items() if k != "breakdown"}, indent=1))
+
+
+def cmd_eyes_cross(_):
+    """The deployed int8 eye model (trained on infrared MRL images only) on a different camera: the
+    Raspberry Pi 5 visible-light frames. The crop size and the decision threshold are chosen on the
+    dataset's training frames; everything is reported on its testing frames (same three people,
+    other frames: the situation of a per-driver calibration)."""
+    import io
+    import zipfile
+
+    from PIL import Image
+    from sklearn.metrics import roc_auc_score
+
+    from . import eyes
+
+    root = DATA / "rpi-drowsiness"
+    boxes = eyes.rpi_eye_boxes(json.loads((root / "info.labels").read_text(encoding="utf-8")))
+    int8 = WORK / "eyes" / "eyes_int8.onnx"
+    grey = {}
+    for split in ("training", "testing"):
+        with zipfile.ZipFile(root / f"{split}.zip") as z:
+            for pth in boxes.loc[boxes.split == split, "path"].unique():
+                grey[pth] = np.asarray(Image.open(io.BytesIO(z.read(pth))).convert("L"))
+
+    def scores(df, scale):
+        X = np.stack([eyes.resize_grey(eyes.crop_box(grey[r.path], r.x, r.y, r.w, r.h, scale)) for r in df.itertuples()])
+        return eyes.onnx_prob_closed(int8, X)
+
+    tr, te = boxes[boxes.split == "training"], boxes[boxes.split == "testing"]
+    scales = [1.0, 1.2, 1.4, 1.6, 1.8, 2.0, 2.4]
+    auc_tr = {s: float(roc_auc_score(1 - tr.open, scores(tr, s))) for s in scales}
+    s_best = max(auc_tr, key=auc_tr.get)
+    p_tr, p_te = scores(tr, s_best), scores(te, s_best)
+    t_cal = eyes.balanced_threshold(p_tr, 1 - tr.open.to_numpy())
+    c_te = 1 - te.open.to_numpy()
+
+    def rates(p, c, t):
+        hit = p >= t
+        return {"tpr": float(hit[c == 1].mean()), "fpr": float(hit[c == 0].mean()), "accuracy": float((hit == (c == 1)).mean())}
+
+    raw, cal = rates(p_te, c_te, 0.5), rates(p_te, c_te, t_cal)
+    out = {
+        "boxes_training": {"closed": int((tr.open == 0).sum()), "open": int((tr.open == 1).sum())},
+        "boxes_testing": {"closed": int(c_te.sum()), "open": int((1 - c_te).sum())},
+        "people": sorted(boxes.person.unique().tolist()),
+        "auc_training_by_scale": auc_tr, "crop_scale": s_best,
+        "auc_testing": float(roc_auc_score(c_te, p_te)),
+        "threshold_default": 0.5, "rates_default": raw,
+        "threshold_calibrated": t_cal, "rates_calibrated": cal,
+        "measured_at_10pct_default": eyes.measured_perclos(0.10, raw["tpr"], raw["fpr"]),
+        "measured_at_10pct_calibrated": eyes.measured_perclos(0.10, cal["tpr"], cal["fpr"]),
+        "per_person_testing": {pp: {"closed": int((g.open == 0).sum()), "open": int((g.open == 1).sum()),
+                                    **rates(p_te[(te.person == pp).to_numpy()], c_te[(te.person == pp).to_numpy()], t_cal)}
+                               for pp, g in te.groupby("person")},
+    }
+    save_json(out, RESULTS / "eyes_cross_camera.json")
+    print(json.dumps({k: v for k, v in out.items() if k != "per_person_testing"}, indent=1))
+
+
 def cmd_anp(_):
     from .anp import diesel_summary, read_weekly
 
@@ -263,15 +412,18 @@ def cmd_export(_):
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="fleet")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name in ("ved", "drive", "scania", "anp", "export"):
+    for name in ("ved", "drive", "scania", "anp", "export", "eyes-cross"):
         sub.add_parser(name)
     c = sub.add_parser("camera")
     c.add_argument("--epochs", type=int, default=15)
     c.add_argument("--aug", type=int, default=4)
+    e = sub.add_parser("eyes")
+    e.add_argument("--epochs", type=int, default=6)
+    e.add_argument("--max-train", type=int, default=25000)
     a = ap.parse_args(argv)
     RESULTS.mkdir(exist_ok=True)
-    {"ved": cmd_ved, "drive": cmd_drive, "scania": cmd_scania, "camera": cmd_camera, "anp": cmd_anp,
-     "export": cmd_export}[a.cmd](a)
+    {"ved": cmd_ved, "drive": cmd_drive, "scania": cmd_scania, "camera": cmd_camera, "eyes": cmd_eyes,
+     "eyes-cross": cmd_eyes_cross, "anp": cmd_anp, "export": cmd_export}[a.cmd](a)
 
 
 if __name__ == "__main__":
