@@ -251,8 +251,8 @@
     var nM = control(ctl, T.perBranch, num(1, 500, 1, 15));
     var oW = el('output'), sW = control(ctl, T.weeks, range(1, 26, 1, 8), oW);
     var oK = el('output'), sK = control(ctl, T.branches, range(2, 60, 1, 10), oK);
-    var nCw = control(ctl, T.cvw, num(0.01, 1, 0.01, d.cv_week.toFixed(2)));
-    var nCb = control(ctl, T.cvb, num(0.01, 1, 0.01, d.cv_between.toFixed(2)));
+    var nCw = control(ctl, T.cvw, num(0.01, 1, 0.001, d.cv_week.toFixed(3)));
+    var nCb = control(ctl, T.cvb, num(0.01, 1, 0.001, d.cv_between.toFixed(3)));
     var oI = el('output'), sI = control(ctl, T.icc, range(0, 0.5, 0.01, 0.1), oI);
     var cards = el('div', {class: 'flt-cards'}); p.appendChild(cards);
     var c1 = card(cards, T.power), c2 = card(cards, T.need), c3 = card(cards, T.needW);
