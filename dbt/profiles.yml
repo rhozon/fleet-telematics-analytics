@@ -1,0 +1,7 @@
+fleet:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('FLEET_DUCKDB', '../work/fleet.duckdb') }}"
+      threads: 4

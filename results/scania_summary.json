@@ -1,0 +1,27 @@
+{
+ "train_rows": 119602,
+ "train_trucks": 23549,
+ "trucks_repaired": 2272,
+ "trucks_total": 23550,
+ "auc_oof_rows": 0.8870184877046012,
+ "auc_oof_draws": 0.7878816970136285,
+ "auc_validation": 0.639648975679885,
+ "threshold": 0.18,
+ "validation_trucks": 5046,
+ "validation_class_counts": {
+  "0": 4910,
+  "1": 16,
+  "2": 14,
+  "3": 30,
+  "4": 76
+ },
+ "cost_at_threshold": 39629.0,
+ "cost_all_quiet": 57400.0,
+ "cost_all_alert": 49566.0,
+ "cost_bayes_multiclass": 46773.0,
+ "cost_best_hindsight": 39249.0,
+ "threshold_best_hindsight": 0.185,
+ "alerts_at_threshold": 3577,
+ "caught_at_threshold": 124,
+ "positives_validation": 136
+}

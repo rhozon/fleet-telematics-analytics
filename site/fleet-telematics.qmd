@@ -1,0 +1,212 @@
+---
+title: ""
+pagetitle: "Fleet Telematics — Case Study"
+description: "Which driving habits cost fuel, which trucks are about to fail, and what an in-cab camera can see on the device. 22 million OBD-II samples, a fixed-effects panel, LightGBM with SHAP out of time, failure risk on Scania trucks with the challenge's own cost matrix, an int8 MobileNetV2 that runs in the browser, and the power of a coaching trial randomised by branch."
+toc: false
+---
+
+::: {.rh-section}
+<div class="rh-kicker">Case Study 16 · Live, 28 November 2026</div>
+# Fleet Telematics: Driving Behaviour, Fuel, Maintenance and an In-Cab Camera
+
+<p style="font-family:'IBM Plex Mono',monospace; font-size:.8rem; letter-spacing:.02em;">
+Fixed-effects panel · LightGBM · SHAP · Cost-sensitive alerts · MobileNetV2 · ONNX int8 · DuckDB · dbt · Spark · MLflow · Cluster-randomised design · TESTS tests
+</p>
+:::
+
+::: {.rh-section}
+## The business question
+
+A company that runs a connected fleet pays for diesel, for breakdowns on the road and for accidents.
+The telematics box and the camera in the cab already collect the data. Four questions turn it into
+money. Which driving habits raise fuel use once the vehicle, the road and the weather are taken out,
+and how much is a coaching programme worth in reais a month? Which trucks should go to the workshop
+this week, given that a missed failure costs far more than an early inspection? Can a small model
+spot a driver on the phone without sending any image out of the cab? And how many trucks, branches
+and weeks does it take to prove that coaching saved 3% to 5% of fuel?
+:::
+
+::: {.rh-section}
+## The data
+
+**Driving and fuel.** The Vehicle Energy Dataset (VED) logged 383 private cars in Ann Arbor,
+Michigan, from November 2017 to November 2018 with OBD-II loggers: **22.4 million samples** of GPS,
+speed, engine speed, load, air flow and fuel trims, about one every 0.6 seconds. The analysis keeps
+the 264 petrol cars, builds one row per trip, and keeps trips of at least 2 km and 3 minutes with
+fuel logged on 90% of the samples: **10,577 trips of 194 cars**, 10.2 L/100 km on average. Fuel
+comes from the mass air flow corrected by the fuel trims, as the dataset's authors do.
+
+**Maintenance.** The SCANIA Component X data, released for the IDA 2024 Industrial Challenge:
+operational readouts (counters and histograms of 14 anonymised variables) of **23,550 trucks** in
+training, 2,272 of which had Component X repaired during the study, plus validation and test files
+in which each truck's history stops at a readout drawn at random, as it would when a model is used
+in practice.
+
+**Camera.** The Driver Behavior Image Dataset (Mendeley Data, CC BY 4.0): **CAM_IMAGES photos** of
+drivers in cars and buses in Bangladesh, in five classes (safe driving, turning, talking on the
+phone, texting, other activities). It has no drowsiness class and no driver id.
+
+**Diesel price.** ANP's weekly survey of retail prices, diesel S10, state by state, week ending
+ANP_WEEK: **R$ ANP_NATIONAL per litre** on average across the country.
+:::
+
+::: {.rh-section}
+## Try it
+
+Set a driving profile and a fleet and see the predicted consumption and the diesel bill; follow a
+trip second by second with its harsh events; choose the alert threshold for the workshop and see
+what it catches and what it costs; run the camera model on this device, on example images or on
+your own webcam; and size the coaching trial. Nothing you enter or film leaves the page.
+
+```{=html}
+<link rel="stylesheet" href="../assets/case16/sim.css?v=1">
+<div id="flt-app" data-src="../assets/case16/data.json?v=1" data-base="../assets/case16/"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="../assets/case16/core.js?v=1"></script>
+<script src="../assets/case16/sim.js?v=1"></script>
+```
+:::
+
+::: {.rh-section}
+## Method
+
+**From samples to trips (DuckDB and dbt).** The weekly CSV files go to Parquet with DuckDB. Four dbt
+models then do the rest in SQL: fuel rate from air flow, increments between samples at most 5 seconds
+apart, acceleration over a window of 1.5 to 3 seconds (samples arrive every 0.1 to 2 seconds, and a
+one-sample difference turns speed noise into false events), and one row per trip. A harsh brake is
+a deceleration beyond 3 m/s², a harsh launch an acceleration beyond 2.5 m/s², each counted once at
+its start. Idling is time stopped with the engine running; speeding is time above 113 km/h (70 mph).
+Road type comes from GPS alone: each cell of about 220 m is a highway, an arterial or a local street
+by the median speed of every car that drove through it. Temperature is the fleet's median for the
+day, since fewer than half the cars log it. A PySpark job computes the same trip totals and a test
+checks that both give identical numbers.
+
+**Behaviour or condition?** A rough driver in a big car on short winter trips burns more fuel for
+reasons that are not the driving. The panel regression of L/100 km on the four habits and speed
+variability, with **fixed effects for each car and each month** and controls for temperature (and its
+square around 18 °C), road mix, trip length, average speed and stops per km, compares each car with
+itself. Standard errors are clustered by car.
+
+**Prediction out of time.** LightGBM, trained on November 2017 to July 2018 and scored on August to
+November 2018, is set against two baselines: the car's own average and the fixed-effects panel. SHAP
+values show what drives each prediction.
+
+**Maintenance.** Each readout gets the counters, the counters per unit of time in use and their change
+since the previous readout. Training uses every readout in the 48 time units before a repair and four
+earlier ones per truck; a binary LightGBM gives the probability of failure within 48 units. Folds are
+grouped by truck. Because the training rows over-represent failures, the alert threshold is chosen on
+a copy of the training trucks cut at a random readout, like the validation file, by **minimising the
+challenge's own cost matrix** (an alert costs 7 to 10, a missed or late failure 200 to 500). The
+validation file is touched only at the end.
+
+**Camera.** MobileNetV2 pretrained on ImageNet, with the last blocks and a new head fine-tuned in
+PyTorch on four random crops per image. With no driver id, images are grouped in **capture blocks**
+(EXIF time, a new block after 3 minutes without a photo or after 10 minutes), and the test set is
+whole blocks, CAM_TEST_IMAGES images. The model is exported to ONNX and quantized to int8 (static,
+per-channel, calibrated on training images). The repository has the Label Studio interface and a
+script that sends the images on which the model hesitates most (smallest margin between the two
+likeliest classes) to the next labelling round.
+
+**Coaching trial.** Coaching is assigned by branch, so that drivers who share a yard do not
+contaminate the control group. The variance of a branch's mean consumption combines the spread
+between trucks of the same model, the share of it that is between branches (ICC) and the
+week-to-week noise of one truck; a two-sided test at 5% gives the power. The week-to-week and
+between-truck variation come from VED. Schall and Mohnen (2017) ran this kind of field experiment
+with company drivers.
+:::
+
+::: {.rh-section}
+## Results
+
+**Idling and speeding cost the most per unit; harsh events add up.** Within the same car and month,
+ten more harsh brakes per 100 km add **0.05 L/100 km (+0.5%)**, ten more harsh launches 0.03 L/100 km
+(+0.3%), ten more percentage points of time idling **+0.26 L/100 km (+2.6%)** and ten more points of
+moving time above 113 km/h **+0.41 L/100 km (+4.0%)**; all are at least four standard errors from
+zero. Moving a driver from the 90th percentile of the fleet (59 harsh brakes and 104 harsh launches
+per 100 km, 35% of the time idling, 5% speeding) to the median would cut consumption by about
+**9.8%**: on 50 trucks running 10,000 km a month at 35 L/100 km, about **R$ 138 thousand a month**
+at today's ANP price. That is the upper end; a fleet whose drivers are near the median has much
+less to gain.
+
+**Out of time, the model beats the car's own average by 44%.** On 2,029 trips of August to November
+2018, the mean absolute error is **0.80 L/100 km** for LightGBM, 0.96 for the fixed-effects panel and
+1.43 for the car's average from earlier months (mean consumption 9.75). Average speed, engine size,
+engine speed and weight lead the SHAP ranking; among the habits, speed variability, harsh launches and
+idling come first.
+
+**Maintenance: a 20% cut against "inspect everything", and the honest gap.** On the 5,046 validation
+trucks (136 with a failure ahead), the threshold chosen on training data alone, **SCANIA_T**, alerts
+SCANIA_ALERTS trucks, catches **SCANIA_CAUGHT of the 136** failures and costs **SCANIA_COST** under the
+challenge's matrix, against 49,566 for alerting every truck and 57,400 for never alerting. The best
+threshold in hindsight would cost SCANIA_BEST, so the choice made before seeing the validation file
+loses little. Discrimination is modest: AUC 0.79 on held-out training trucks cut at random readouts,
+**0.64 on validation**. With failures this rare and misses this expensive, the right policy alerts
+widely and lets the workshop sort: the value is in not missing failures, not in precision.
+
+**Camera: CAM_ACC accuracy on unseen capture blocks, CAM_LAT ms on a laptop CPU.** On the held-out
+blocks the int8 model gets **CAM_ACC of images right** (macro F1 CAM_F1) against CAM_MAJ for always
+guessing the most common class; the int8 file is **CAM_SIZE MB** (CAM_SIZE32 MB in float) and agrees
+with the float model on CAM_AGREE of the test images. One image takes CAM_LAT ms on one CPU thread.
+With few drivers and posed photos, this shows the pipeline (data, split, export, quantization,
+labelling loop), not a camera ready for a cab.
+
+**How big a trial.** With 15 trucks per branch for 8 weeks, week-to-week variation of 10% and 12.8%
+between trucks of the same model, and an ICC of 0.1, detecting a **5% saving needs 17 branches per
+arm, 4% needs 27 and 3% needs 48**, for 80% power. Most of the noise is between branches and trucks,
+not between weeks, so adding weeks helps less than adding branches.
+:::
+
+::: {.rh-section}
+## Limits
+
+The fuel effects come from private petrol cars, not loaded diesel trucks: the simulator applies them
+as a percentage change, which is a reasonable order of magnitude for idling and speeding and a weaker
+one for harsh events, whose cost grows with mass. The panel separates behaviour from the car, the
+month, the weather and the road type, but a driver who brakes hard may also choose busier roads in
+ways the GPS cells do not capture. Fuel is computed from air flow, not measured at the pump. Scania's
+variables are anonymised and the challenge notes that repair and readout frequencies may have been
+altered, so the costs are in the challenge's units. The camera data set has few distinct drivers, no
+drowsiness class and no driver id; the capture-block split can still let a driver whose photos
+straddle two blocks appear on both sides. The trial planner assumes the coaching effect is the same
+in every branch.
+:::
+
+::: {.rh-section}
+## Applied to your business
+
+This is the
+<a href="../oquant.html#packages">Custom Forecasting package</a> applied to fleet telematics. On your
+own trips, workshop records and cameras, the same pieces give a driver score that separates habit from
+route and vehicle, the reais at stake per habit, a workshop alert tuned to what a breakdown costs you,
+a camera model that runs on the device, and a coaching trial sized before it starts.
+:::
+
+::: {.rh-section}
+## Code
+
+```{=html}
+<p>
+<a class="rh-btn" href="https://github.com/rhozon/fleet-telematics-analytics">github.com/rhozon/fleet-telematics-analytics</a>
+</p>
+```
+
+```bash
+pip install -e ".[dev,ml]"
+pytest -v
+python -m fleet.cli ved        # VED to Parquet (DuckDB), then dbt build
+python -m fleet.cli drive      # panel, LightGBM out of time, SHAP (MLflow)
+python -m fleet.cli scania     # failure risk and alert threshold
+python -m fleet.cli camera     # MobileNetV2, ONNX int8, latency, next labelling batch
+python -m fleet.cli anp        # diesel S10 prices
+python -m fleet.cli export     # data for the page
+```
+
+:::
+
+::: {.rh-section}
+## References
+
+Data: Oh, LeBlanc and Peng, Vehicle Energy Dataset (Apache-2.0); Scania CV AB, SCANIA Component X dataset, Swedish National Data Service (CC BY 4.0); Sahin Afridi et al., Driver Behavior Image Dataset, Mendeley Data (CC BY 4.0); ANP, Levantamento de Preços de Combustíveis, weekly series by state.
+
+REFS
+:::

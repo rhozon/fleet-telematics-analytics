@@ -1,0 +1,44 @@
+{
+ "trips": 10577,
+ "vehicles": 194,
+ "mean_l100": 10.192139606907377,
+ "date_min": "2017-11-01",
+ "date_max": "2018-11-10",
+ "reference_profile": {
+  "harsh_brake_per_100km": 11.057512888913454,
+  "harsh_accel_per_100km": 34.859147258110156,
+  "idle_share": 0.1877630301068307,
+  "overspeed_share": 0.0
+ },
+ "p90_profile": {
+  "harsh_brake_per_100km": 59.385375674064825,
+  "harsh_accel_per_100km": 104.0288468844206,
+  "idle_share": 0.3456127374296411,
+  "overspeed_share": 0.0
+ },
+ "p10_profile": {
+  "harsh_brake_per_100km": 0.0,
+  "harsh_accel_per_100km": 0.0,
+  "idle_share": 0.03264028621627194,
+  "overspeed_share": 0.0
+ },
+ "effects_relative": {
+  "harsh_brake_per_100km": 0.0005116699510571101,
+  "harsh_accel_per_100km": 0.0003406539880106661,
+  "idle_share": 0.2554598107695119,
+  "overspeed_share": 0.40261574639090525
+ },
+ "cv_week": 0.09957773249047058,
+ "cv_between_same_model": 0.12817516485402744,
+ "n_vehicles_cv": 99,
+ "n_train": 8548,
+ "n_test": 2029,
+ "test_vehicles": 113,
+ "test_unseen_vehicles": 2,
+ "mae_vehicle_mean": 1.4265876794827295,
+ "mae_fe_panel": 0.9630511588922536,
+ "mae_gbm": 0.8049085851949321,
+ "mae_gbm_seen": 0.8050518011826486,
+ "mae_vehicle_mean_seen": 1.4234876704949493,
+ "mean_test": 9.750921802218594
+}

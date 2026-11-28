@@ -1,0 +1,13 @@
+version: 2
+models:
+  - name: stg_ved
+    description: ICE vehicles only, one row per OBD-II sample, fuel rate from mass air flow and fuel trims.
+  - name: ved_steps
+    description: Sample-to-sample increments (time, distance, fuel, acceleration) and event onsets.
+  - name: road_cells
+    description: Road class of each ~220 m GPS cell from the median moving speed of every sample in it.
+  - name: trip_features
+    description: One row per trip with consumption, behaviour and condition features.
+    columns:
+      - name: trip_key
+        tests: [unique, not_null]

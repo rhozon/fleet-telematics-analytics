@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+work/
+mlruns/
+mlflow.db
+*.onnx.data
+dbt/target/
+dbt/logs/
+dbt/.user.yml

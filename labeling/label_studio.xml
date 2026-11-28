@@ -1,0 +1,19 @@
+<!-- Label Studio labelling interface for in-cab images: one behaviour per image, plus flags that the
+     public training data lacks (drowsiness, camera blocked) so a fleet's own labels can add them. -->
+<View>
+  <Image name="image" value="$image" zoom="true"/>
+  <Header value="Driver behaviour"/>
+  <Choices name="behaviour" toName="image" choice="single" showInline="true" required="true">
+    <Choice value="safe_driving" hotkey="1"/>
+    <Choice value="turning" hotkey="2"/>
+    <Choice value="talking_phone" hotkey="3"/>
+    <Choice value="texting_phone" hotkey="4"/>
+    <Choice value="other_activities" hotkey="5"/>
+  </Choices>
+  <Header value="Flags"/>
+  <Choices name="flags" toName="image" choice="multiple" showInline="true">
+    <Choice value="eyes_closed_or_drowsy"/>
+    <Choice value="camera_blocked_or_dark"/>
+    <Choice value="no_driver_visible"/>
+  </Choices>
+</View>

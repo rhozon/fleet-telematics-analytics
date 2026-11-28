@@ -1,0 +1,15 @@
+name: fleet
+version: "1.0.0"
+profile: fleet
+model-paths: ["models"]
+vars:
+  raw_path: "{{ env_var('FLEET_RAW', '../tests/data/ved_sample.parquet') }}"
+  vehicles_path: "{{ env_var('FLEET_VEHICLES', '../tests/data/vehicles_sample.parquet') }}"
+  harsh_brake_ms2: -3.0
+  harsh_accel_ms2: 2.5
+  overspeed_kmh: 113
+  cell_deg_lat: 0.002
+  cell_deg_lon: 0.0027
+models:
+  fleet:
+    +materialized: table

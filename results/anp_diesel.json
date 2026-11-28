@@ -1,0 +1,532 @@
+{
+ "week_end": "2026-11-28",
+ "national": 7.236,
+ "states": [
+  {
+   "state": "Acre",
+   "price": 8.22
+  },
+  {
+   "state": "Alagoas",
+   "price": 7.33
+  },
+  {
+   "state": "Amapa",
+   "price": 7.31
+  },
+  {
+   "state": "Amazonas",
+   "price": 7.08
+  },
+  {
+   "state": "Bahia",
+   "price": 7.33
+  },
+  {
+   "state": "Ceara",
+   "price": 7.26
+  },
+  {
+   "state": "Distrito Federal",
+   "price": 7.29
+  },
+  {
+   "state": "Espirito Santo",
+   "price": 6.94
+  },
+  {
+   "state": "Goias",
+   "price": 7.07
+  },
+  {
+   "state": "Maranhao",
+   "price": 7.34
+  },
+  {
+   "state": "Mato Grosso",
+   "price": 7.43
+  },
+  {
+   "state": "Mato Grosso Do Sul",
+   "price": 7.33
+  },
+  {
+   "state": "Minas Gerais",
+   "price": 7.03
+  },
+  {
+   "state": "Para",
+   "price": 7.48
+  },
+  {
+   "state": "Paraiba",
+   "price": 7.2
+  },
+  {
+   "state": "Parana",
+   "price": 7.43
+  },
+  {
+   "state": "Pernambuco",
+   "price": 7.0
+  },
+  {
+   "state": "Piaui",
+   "price": 7.63
+  },
+  {
+   "state": "Rio De Janeiro",
+   "price": 7.19
+  },
+  {
+   "state": "Rio Grande Do Norte",
+   "price": 7.25
+  },
+  {
+   "state": "Rio Grande Do Sul",
+   "price": 7.11
+  },
+  {
+   "state": "Rondonia",
+   "price": 7.51
+  },
+  {
+   "state": "Roraima",
+   "price": 7.62
+  },
+  {
+   "state": "Santa Catarina",
+   "price": 7.21
+  },
+  {
+   "state": "Sao Paulo",
+   "price": 7.28
+  },
+  {
+   "state": "Sergipe",
+   "price": 7.05
+  },
+  {
+   "state": "Tocantins",
+   "price": 7.3
+  }
+ ],
+ "series": [
+  {
+   "week_end": "2024-12-07",
+   "price": 6.11
+  },
+  {
+   "week_end": "2024-12-14",
+   "price": 6.117
+  },
+  {
+   "week_end": "2024-12-21",
+   "price": 6.112
+  },
+  {
+   "week_end": "2024-12-28",
+   "price": 6.14
+  },
+  {
+   "week_end": "2025-01-04",
+   "price": 6.135
+  },
+  {
+   "week_end": "2025-01-11",
+   "price": 6.138
+  },
+  {
+   "week_end": "2025-01-18",
+   "price": 6.147
+  },
+  {
+   "week_end": "2025-01-25",
+   "price": 6.177
+  },
+  {
+   "week_end": "2025-02-01",
+   "price": 6.18
+  },
+  {
+   "week_end": "2025-02-08",
+   "price": 6.441
+  },
+  {
+   "week_end": "2025-02-15",
+   "price": 6.466
+  },
+  {
+   "week_end": "2025-02-22",
+   "price": 6.474
+  },
+  {
+   "week_end": "2025-03-01",
+   "price": 6.461
+  },
+  {
+   "week_end": "2025-03-08",
+   "price": 6.441
+  },
+  {
+   "week_end": "2025-03-15",
+   "price": 6.439
+  },
+  {
+   "week_end": "2025-03-22",
+   "price": 6.437
+  },
+  {
+   "week_end": "2025-03-29",
+   "price": 6.412
+  },
+  {
+   "week_end": "2025-04-05",
+   "price": 6.396
+  },
+  {
+   "week_end": "2025-04-12",
+   "price": 6.342
+  },
+  {
+   "week_end": "2025-04-19",
+   "price": 6.304
+  },
+  {
+   "week_end": "2025-04-26",
+   "price": 6.282
+  },
+  {
+   "week_end": "2025-05-03",
+   "price": 6.244
+  },
+  {
+   "week_end": "2025-05-10",
+   "price": 6.213
+  },
+  {
+   "week_end": "2025-05-17",
+   "price": 6.169
+  },
+  {
+   "week_end": "2025-05-24",
+   "price": 6.121
+  },
+  {
+   "week_end": "2025-05-31",
+   "price": 6.091
+  },
+  {
+   "week_end": "2025-06-07",
+   "price": 6.084
+  },
+  {
+   "week_end": "2025-06-14",
+   "price": 6.044
+  },
+  {
+   "week_end": "2025-06-21",
+   "price": 6.053
+  },
+  {
+   "week_end": "2025-06-28",
+   "price": 6.065
+  },
+  {
+   "week_end": "2025-07-05",
+   "price": 6.067
+  },
+  {
+   "week_end": "2025-07-12",
+   "price": 6.058
+  },
+  {
+   "week_end": "2025-07-19",
+   "price": 6.067
+  },
+  {
+   "week_end": "2025-07-26",
+   "price": 6.077
+  },
+  {
+   "week_end": "2025-08-02",
+   "price": 6.074
+  },
+  {
+   "week_end": "2025-08-09",
+   "price": 6.093
+  },
+  {
+   "week_end": "2025-08-16",
+   "price": 6.097
+  },
+  {
+   "week_end": "2025-08-23",
+   "price": 6.097
+  },
+  {
+   "week_end": "2025-08-30",
+   "price": 6.098
+  },
+  {
+   "week_end": "2025-09-06",
+   "price": 6.091
+  },
+  {
+   "week_end": "2025-09-13",
+   "price": 6.092
+  },
+  {
+   "week_end": "2025-09-20",
+   "price": 6.084
+  },
+  {
+   "week_end": "2025-09-27",
+   "price": 6.094
+  },
+  {
+   "week_end": "2025-10-04",
+   "price": 6.083
+  },
+  {
+   "week_end": "2025-10-11",
+   "price": 6.082
+  },
+  {
+   "week_end": "2025-10-18",
+   "price": 6.074
+  },
+  {
+   "week_end": "2025-10-25",
+   "price": 6.078
+  },
+  {
+   "week_end": "2025-11-01",
+   "price": 6.067
+  },
+  {
+   "week_end": "2025-11-08",
+   "price": 6.071
+  },
+  {
+   "week_end": "2025-11-15",
+   "price": 6.074
+  },
+  {
+   "week_end": "2025-11-22",
+   "price": 6.074
+  },
+  {
+   "week_end": "2025-11-29",
+   "price": 6.075
+  },
+  {
+   "week_end": "2025-12-06",
+   "price": 6.078
+  },
+  {
+   "week_end": "2025-12-13",
+   "price": 6.079
+  },
+  {
+   "week_end": "2025-12-20",
+   "price": 6.083
+  },
+  {
+   "week_end": "2025-12-27",
+   "price": 6.084
+  },
+  {
+   "week_end": "2026-01-03",
+   "price": 6.085
+  },
+  {
+   "week_end": "2026-01-10",
+   "price": 6.123
+  },
+  {
+   "week_end": "2026-01-17",
+   "price": 6.138
+  },
+  {
+   "week_end": "2026-01-24",
+   "price": 6.137
+  },
+  {
+   "week_end": "2026-01-31",
+   "price": 6.128
+  },
+  {
+   "week_end": "2026-02-07",
+   "price": 6.139
+  },
+  {
+   "week_end": "2026-02-14",
+   "price": 6.119
+  },
+  {
+   "week_end": "2026-02-21",
+   "price": 6.114
+  },
+  {
+   "week_end": "2026-02-28",
+   "price": 6.097
+  },
+  {
+   "week_end": "2026-03-07",
+   "price": 6.154
+  },
+  {
+   "week_end": "2026-03-14",
+   "price": 6.837
+  },
+  {
+   "week_end": "2026-03-21",
+   "price": 7.31
+  },
+  {
+   "week_end": "2026-03-28",
+   "price": 7.55
+  },
+  {
+   "week_end": "2026-04-04",
+   "price": 7.552
+  },
+  {
+   "week_end": "2026-04-11",
+   "price": 7.547
+  },
+  {
+   "week_end": "2026-04-18",
+   "price": 7.481
+  },
+  {
+   "week_end": "2026-04-25",
+   "price": 7.368
+  },
+  {
+   "week_end": "2026-05-02",
+   "price": 7.273
+  },
+  {
+   "week_end": "2026-05-09",
+   "price": 7.235
+  },
+  {
+   "week_end": "2026-05-16",
+   "price": 7.188
+  },
+  {
+   "week_end": "2026-05-23",
+   "price": 7.153
+  },
+  {
+   "week_end": "2026-05-30",
+   "price": 7.131
+  },
+  {
+   "week_end": "2026-06-06",
+   "price": 7.112
+  },
+  {
+   "week_end": "2026-06-13",
+   "price": 7.105
+  },
+  {
+   "week_end": "2026-06-20",
+   "price": 7.094
+  },
+  {
+   "week_end": "2026-06-27",
+   "price": 7.054
+  },
+  {
+   "week_end": "2026-07-04",
+   "price": 7.027
+  },
+  {
+   "week_end": "2026-07-11",
+   "price": 6.976
+  },
+  {
+   "week_end": "2026-07-18",
+   "price": 6.943
+  },
+  {
+   "week_end": "2026-07-25",
+   "price": 6.956
+  },
+  {
+   "week_end": "2026-08-01",
+   "price": 6.951
+  },
+  {
+   "week_end": "2026-08-08",
+   "price": 6.936
+  },
+  {
+   "week_end": "2026-08-15",
+   "price": 6.916
+  },
+  {
+   "week_end": "2026-08-22",
+   "price": 6.887
+  },
+  {
+   "week_end": "2026-08-29",
+   "price": 6.879
+  },
+  {
+   "week_end": "2026-09-05",
+   "price": 6.886
+  },
+  {
+   "week_end": "2026-09-12",
+   "price": 6.972
+  },
+  {
+   "week_end": "2026-09-19",
+   "price": 7.108
+  },
+  {
+   "week_end": "2026-09-26",
+   "price": 7.285
+  },
+  {
+   "week_end": "2026-10-03",
+   "price": 7.317
+  },
+  {
+   "week_end": "2026-10-10",
+   "price": 7.325
+  },
+  {
+   "week_end": "2026-10-17",
+   "price": 7.316
+  },
+  {
+   "week_end": "2026-10-24",
+   "price": 7.295
+  },
+  {
+   "week_end": "2026-10-31",
+   "price": 7.28
+  },
+  {
+   "week_end": "2026-11-07",
+   "price": 7.271
+  },
+  {
+   "week_end": "2026-11-14",
+   "price": 7.267
+  },
+  {
+   "week_end": "2026-11-21",
+   "price": 7.238
+  },
+  {
+   "week_end": "2026-11-28",
+   "price": 7.236
+  }
+ ]
+}

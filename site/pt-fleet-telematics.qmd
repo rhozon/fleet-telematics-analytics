@@ -1,0 +1,220 @@
+---
+title: ""
+pagetitle: "Telemetria de Frota — Estudo de Caso"
+description: "Quais hábitos ao volante custam combustível, quais caminhões estão perto de falhar e o que uma câmera na cabine enxerga dentro do próprio aparelho. 22 milhões de amostras OBD-II, painel com efeitos fixos, LightGBM com SHAP fora do tempo, risco de falha em caminhões Scania com a matriz de custo do próprio desafio, MobileNetV2 int8 rodando no navegador e o poder de um teste de treinamento sorteado por filial."
+toc: false
+---
+
+::: {.rh-section}
+<div class="rh-kicker">Estudo de Caso 16 · No ar, 28 de novembro de 2026</div>
+# Telemetria de Frota: Condução, Consumo, Manutenção e Câmera Embarcada
+
+<p style="font-family:'IBM Plex Mono',monospace; font-size:.8rem; letter-spacing:.02em;">
+Painel com efeitos fixos · LightGBM · SHAP · Alertas sensíveis a custo · MobileNetV2 · ONNX int8 · DuckDB · dbt · Spark · MLflow · Sorteio por conglomerado · TESTS testes
+</p>
+:::
+
+::: {.rh-section}
+## A pergunta de negócio
+
+Uma empresa com frota conectada paga diesel, quebra na estrada e acidente. A caixa de telemetria e
+a câmera da cabine já coletam os dados. Quatro perguntas transformam isso em dinheiro. Quais hábitos
+ao volante aumentam o consumo depois de tirar o efeito do veículo, da via e do clima, e quanto vale
+um programa de treinamento em reais por mês? Quais caminhões devem ir para a oficina nesta semana,
+sabendo que uma falha perdida custa muito mais que uma inspeção antecipada? Um modelo pequeno
+consegue ver um motorista ao telefone sem mandar nenhuma imagem para fora da cabine? E quantos
+caminhões, filiais e semanas são precisos para provar que o treinamento economizou de 3% a 5% de
+combustível?
+:::
+
+::: {.rh-section}
+## Os dados
+
+**Condução e consumo.** O Vehicle Energy Dataset (VED) registrou 383 carros particulares em Ann
+Arbor, Michigan, de novembro de 2017 a novembro de 2018, com registradores OBD-II: **22,4 milhões de
+amostras** de GPS, velocidade, rotação, carga do motor, fluxo de ar e correção de combustível, cerca
+de uma a cada 0,6 segundo. A análise fica com os 264 carros a gasolina, monta uma linha por viagem e
+mantém viagens de pelo menos 2 km e 3 minutos com combustível registrado em 90% das amostras:
+**10.577 viagens de 194 carros**, 10,2 L/100 km em média. O combustível vem do fluxo de massa de ar
+corrigido pela correção de combustível, como fazem os autores da base.
+
+**Manutenção.** A base SCANIA Component X, publicada para o IDA 2024 Industrial Challenge: leituras
+operacionais (contadores e histogramas de 14 variáveis anonimizadas) de **23.550 caminhões** no
+treino, 2.272 dos quais tiveram o Componente X reparado durante o estudo, mais arquivos de validação
+e teste em que o histórico de cada caminhão para numa leitura sorteada, como acontece quando o
+modelo é usado na prática.
+
+**Câmera.** O Driver Behavior Image Dataset (Mendeley Data, CC BY 4.0): **CAM_IMAGES fotos** de
+motoristas em carros e ônibus em Bangladesh, em cinco classes (condução segura, fazendo curva,
+falando ao telefone, digitando, outras atividades). Não tem classe de sonolência nem identificação
+do motorista.
+
+**Preço do diesel.** O levantamento semanal de preços de revenda da ANP, diesel S10, por estado,
+semana encerrada em ANP_WEEK_PT: **R$ ANP_NATIONAL_PT por litro** na média do país.
+:::
+
+::: {.rh-section}
+## Experimente
+
+Escolha um perfil de condução e uma frota e veja o consumo previsto e a conta de diesel; acompanhe
+uma viagem segundo a segundo com seus eventos bruscos; escolha o limiar de alerta para a oficina e
+veja o que ele pega e quanto custa; rode o modelo da câmera neste aparelho, em imagens de exemplo ou
+na sua própria webcam; e dimensione o teste de treinamento. Nada do que você digita ou filma sai da
+página.
+
+```{=html}
+<link rel="stylesheet" href="../../assets/case16/sim.css?v=1">
+<div id="flt-app" data-src="../../assets/case16/data.json?v=1" data-base="../../assets/case16/"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="../../assets/case16/core.js?v=1"></script>
+<script src="../../assets/case16/sim.js?v=1"></script>
+```
+:::
+
+::: {.rh-section}
+## Método
+
+**Das amostras às viagens (DuckDB e dbt).** Os CSVs semanais vão para Parquet com DuckDB. Quatro
+modelos dbt fazem o resto em SQL: consumo a partir do fluxo de ar, incrementos entre amostras com no
+máximo 5 segundos de distância, aceleração numa janela de 1,5 a 3 segundos (as amostras chegam a cada
+0,1 a 2 segundos, e a diferença entre duas amostras seguidas transforma ruído de velocidade em evento
+falso) e uma linha por viagem. Freada brusca é desaceleração acima de 3 m/s², arrancada brusca é
+aceleração acima de 2,5 m/s², cada uma contada uma vez, no início. Marcha lenta é tempo parado com o
+motor ligado; excesso de velocidade é tempo acima de 113 km/h (70 mph). O tipo de via vem só do GPS:
+cada célula de cerca de 220 m é via expressa, arterial ou local pela velocidade mediana de todos os
+carros que passaram por ela. A temperatura é a mediana da frota no dia, porque menos da metade dos
+carros a registra. Um job PySpark calcula os mesmos totais por viagem e um teste confere que os dois
+dão números idênticos.
+
+**Comportamento ou condição?** Um motorista agressivo num carro grande, em viagens curtas no inverno,
+gasta mais por motivos que não são a condução. A regressão em painel do L/100 km nos quatro hábitos e
+na variabilidade da velocidade, com **efeitos fixos de cada carro e de cada mês** e controles de
+temperatura (e seu quadrado em torno de 18 °C), tipo de via, distância, velocidade média e paradas por
+km, compara cada carro com ele mesmo. Erros padrão agrupados por carro.
+
+**Previsão fora do tempo.** O LightGBM, treinado de novembro de 2017 a julho de 2018 e avaliado de
+agosto a novembro de 2018, é comparado com duas referências: a média do próprio carro e o painel com
+efeitos fixos. Valores SHAP mostram o que pesa em cada previsão.
+
+**Manutenção.** Cada leitura recebe os contadores, os contadores por unidade de tempo de uso e a
+variação desde a leitura anterior. O treino usa todas as leituras nas 48 unidades de tempo antes de
+um reparo e quatro anteriores por caminhão; um LightGBM binário dá a probabilidade de falha em até 48
+unidades. As dobras são agrupadas por caminhão. Como as linhas de treino super-representam falhas, o
+limiar de alerta é escolhido numa cópia dos caminhões de treino cortada numa leitura sorteada, como o
+arquivo de validação, **minimizando a matriz de custo do próprio desafio** (um alerta custa de 7 a
+10; uma falha perdida ou avisada tarde, de 200 a 500). O arquivo de validação só é usado no fim.
+
+**Câmera.** MobileNetV2 pré-treinada no ImageNet, com os últimos blocos e uma cabeça nova ajustados em
+PyTorch sobre quatro recortes aleatórios por imagem. Sem identificação do motorista, as imagens são
+agrupadas em **blocos de captura** (hora do EXIF; novo bloco depois de 3 minutos sem foto ou de 10
+minutos), e o conjunto de teste é feito de blocos inteiros, CAM_TEST_IMAGES imagens. O modelo é
+exportado para ONNX e quantizado para int8 (estático, por canal, calibrado em imagens de treino). O
+repositório traz a interface do Label Studio e um script que manda para a próxima rodada de rotulagem
+as imagens em que o modelo mais hesita (menor margem entre as duas classes mais prováveis).
+
+**Teste de treinamento.** O treinamento é sorteado por filial, para que motoristas que dividem o
+pátio não contaminem o grupo de controle. A variância da média de consumo de uma filial junta a
+dispersão entre caminhões do mesmo modelo, a parte dela que está entre filiais (ICC) e o ruído de
+semana a semana de um caminhão; um teste bilateral a 5% dá o poder. A variação semanal e a variação
+entre caminhões vêm do VED. Schall e Mohnen (2017) fizeram esse tipo de experimento de campo com
+motoristas de empresa.
+:::
+
+::: {.rh-section}
+## Resultados
+
+**Marcha lenta e excesso de velocidade custam mais por unidade; os eventos bruscos se somam.** Dentro
+do mesmo carro e mês, dez freadas bruscas a mais por 100 km somam **0,05 L/100 km (+0,5%)**, dez
+arrancadas bruscas a mais 0,03 L/100 km (+0,3%), dez pontos percentuais a mais do tempo em marcha
+lenta **+0,26 L/100 km (+2,6%)** e dez pontos a mais do tempo em movimento acima de 113 km/h **+0,41
+L/100 km (+4,0%)**; todos a pelo menos quatro erros padrão de zero. Levar um motorista do percentil 90
+da frota (59 freadas e 104 arrancadas bruscas por 100 km, 35% do tempo em marcha lenta, 5% acima da
+velocidade) para a mediana cortaria o consumo em cerca de **9,8%**: em 50 caminhões rodando 10.000 km
+por mês a 35 L/100 km, cerca de **R$ 138 mil por mês** ao preço de hoje da ANP. Esse é o teto; uma
+frota com motoristas perto da mediana tem muito menos a ganhar.
+
+**Fora do tempo, o modelo erra 44% menos que a média do próprio carro.** Em 2.029 viagens de agosto a
+novembro de 2018, o erro absoluto médio é **0,80 L/100 km** no LightGBM, 0,96 no painel com efeitos
+fixos e 1,43 na média do carro nos meses anteriores (consumo médio de 9,75). Velocidade média,
+cilindrada, rotação e peso lideram o ranking SHAP; entre os hábitos, vêm primeiro a variabilidade da
+velocidade, as arrancadas bruscas e a marcha lenta.
+
+**Manutenção: 20% a menos que "inspecionar tudo", e a distância honesta.** Nos 5.046 caminhões da
+validação (136 com falha pela frente), o limiar escolhido só com dados de treino, **SCANIA_T_PT**,
+alerta SCANIA_ALERTS_PT caminhões, pega **SCANIA_CAUGHT das 136** falhas e custa **SCANIA_COST_PT** na
+matriz do desafio, contra 49.566 para alertar todos e 57.400 para nunca alertar. O melhor limiar
+olhando para trás custaria SCANIA_BEST_PT, então a escolha feita antes de ver a validação perde pouco.
+A discriminação é modesta: AUC de 0,79 em caminhões de treino fora da dobra cortados em leituras
+sorteadas, **0,64 na validação**. Com falhas tão raras e perdas tão caras, a regra certa alerta muito e
+deixa a oficina triar: o valor está em não perder falhas, não em precisão.
+
+**Câmera: CAM_ACC_PT de acerto em blocos de captura nunca vistos, CAM_LAT_PT ms na CPU de um notebook.**
+Nos blocos separados para teste, o modelo int8 acerta **CAM_ACC_PT das imagens** (F1 macro CAM_F1_PT)
+contra CAM_MAJ_PT chutando sempre a classe mais comum; o arquivo int8 tem **CAM_SIZE_PT MB**
+(CAM_SIZE32_PT MB em ponto flutuante) e concorda com o modelo em ponto flutuante em CAM_AGREE_PT das
+imagens de teste. Uma imagem leva CAM_LAT_PT ms em uma thread de CPU. Com poucos motoristas e fotos
+posadas, isto mostra o caminho completo (dados, separação, exportação, quantização, ciclo de
+rotulagem), não uma câmera pronta para a cabine.
+
+**Tamanho do teste.** Com 15 caminhões por filial durante 8 semanas, variação semanal de 10%, 12,8%
+entre caminhões do mesmo modelo e ICC de 0,1, detectar **economia de 5% pede 17 filiais por braço, 4%
+pede 27 e 3% pede 48**, para 80% de poder. A maior parte do ruído está entre filiais e caminhões, não
+entre semanas, então somar semanas ajuda menos que somar filiais.
+:::
+
+::: {.rh-section}
+## Limites
+
+Os efeitos sobre o consumo vêm de carros particulares a gasolina, não de caminhões carregados a
+diesel: o simulador os aplica como variação percentual, o que é uma ordem de grandeza razoável para
+marcha lenta e velocidade e mais fraca para eventos bruscos, cujo custo cresce com a massa. O painel
+separa o comportamento do carro, do mês, do clima e do tipo de via, mas quem freia forte pode também
+escolher vias mais movimentadas de um jeito que as células de GPS não captam. O combustível é
+calculado pelo fluxo de ar, não medido na bomba. As variáveis da Scania são anonimizadas e o desafio
+avisa que as frequências de reparo e de leitura podem ter sido alteradas, então os custos estão nas
+unidades do desafio. A base de imagens tem poucos motoristas diferentes, nenhuma classe de sonolência
+e nenhuma identificação de motorista; a separação por bloco de captura ainda pode deixar um motorista
+cujas fotos atravessam dois blocos dos dois lados. O planejador supõe o mesmo efeito do treinamento
+em todas as filiais.
+:::
+
+::: {.rh-section}
+## Aplicado ao seu negócio
+
+Este é o
+<a href="../oquant.html#packages">pacote de Previsão sob Medida</a> aplicado a telemetria de frota. Nas
+suas viagens, ordens de serviço e câmeras, as mesmas peças dão uma nota de condução que separa hábito
+de rota e veículo, os reais em jogo por hábito, um alerta de oficina ajustado ao custo de uma quebra
+para você, um modelo de câmera que roda no aparelho e um teste de treinamento dimensionado antes de
+começar.
+:::
+
+::: {.rh-section}
+## Código
+
+```{=html}
+<p>
+<a class="rh-btn" href="https://github.com/rhozon/fleet-telematics-analytics">github.com/rhozon/fleet-telematics-analytics</a>
+</p>
+```
+
+```bash
+pip install -e ".[dev,ml]"
+pytest -v
+python -m fleet.cli ved        # VED para Parquet (DuckDB), depois dbt build
+python -m fleet.cli drive      # painel, LightGBM fora do tempo, SHAP (MLflow)
+python -m fleet.cli scania     # risco de falha e limiar de alerta
+python -m fleet.cli camera     # MobileNetV2, ONNX int8, latência, próximo lote de rotulagem
+python -m fleet.cli anp        # preços do diesel S10
+python -m fleet.cli export     # dados da página
+```
+
+:::
+
+::: {.rh-section}
+## Referências
+
+Dados: Oh, LeBlanc e Peng, Vehicle Energy Dataset (Apache-2.0); Scania CV AB, SCANIA Component X dataset, Swedish National Data Service (CC BY 4.0); Sahin Afridi et al., Driver Behavior Image Dataset, Mendeley Data (CC BY 4.0); ANP, Levantamento de Preços de Combustíveis, série semanal por estado.
+
+REFS
+:::

@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fleet-telematics-analytics"
+version = "0.1.0"
+description = "Fleet telematics: driving behaviour and fuel use (VED), imminent component failure in trucks (Scania Component X), an int8 in-cab camera classifier and the power of a cluster-randomised coaching trial."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Rodrigo Hermont Ozon" }]
+dependencies = ["numpy>=1.26", "pandas>=2.1", "pyarrow>=14", "duckdb>=1.1", "dbt-duckdb>=1.8", "openpyxl>=3.1",
+                "scikit-learn>=1.4", "lightgbm>=4.0"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pyspark>=3.5,<4"]
+ml = ["shap>=0.45", "mlflow>=2.12", "torch>=2.2", "torchvision>=0.17", "onnx>=1.16", "onnxruntime>=1.18", "pillow>=10"]
+
+[tool.setuptools.packages.find]
+include = ["fleet*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
