@@ -162,6 +162,13 @@ def cmd_scania(_):
 
 
 def cmd_camera(args):
+    """Images decoded once (centre crop and args.aug random crops each); the frozen backbone runs
+    once; the head is trained per fold of a 5-fold split grouped by capture block, which gives
+    out-of-fold predictions for every image, then once on all images for the exported model."""
+    import torch
+    from sklearn.metrics import confusion_matrix, f1_score
+    from sklearn.model_selection import GroupKFold
+
     from . import camera as cam
 
     root = DATA / "driver-behavior-mendeley"
@@ -170,47 +177,72 @@ def cmd_camera(args):
     df = cam.index_images(root)
     df.drop(columns=["path"]).assign(file=df.path.map(lambda p: Path(p).parent.name + "/" + Path(p).name)).to_csv(
         RESULTS / "camera_index.csv", index=False)
-    test_blocks = cam.test_blocks(df)
-    is_test = df.block.isin(test_blocks).to_numpy()
-    tr, te = df[~is_test], df[is_test]
-    Xa, ya = cam.cache_tensors(tr, n_aug=args.aug, seed=0)
-    Xte, yte = cam.cache_tensors(te, n_aug=0)
-    model = cam.train(Xa, ya, epochs=args.epochs)
-    p_torch = cam.predict(model, Xte)
+    cache = out / f"tensors_aug{args.aug}.npz"
+    if cache.exists():
+        z = np.load(cache)
+        Xc, Xa, owner = z["Xc"], z["Xa"], z["owner"]
+    else:
+        Xc, _ = cam.cache_tensors(df, n_aug=0)
+        Xa, _ = cam.cache_tensors(df, n_aug=args.aug, seed=0)
+        owner = np.repeat(np.arange(len(df)), args.aug)
+        np.savez(cache, Xc=Xc, Xa=Xa, owner=owner)
+    y = df.label.to_numpy()
+    model, backbone, head0 = cam.split_model()
+    probe = cam.linear_probe(cam.split_model()[0].features, Xc, y, df.block.to_numpy())
+    Zc, Za = cam.embed(backbone, Xc), cam.embed(backbone, Xa)
+    oof = np.zeros((len(df), len(cam.CLASSES)))
+    folds = list(GroupKFold(5).split(Xc, y, df.block))
+    heads = []
+    for tr, te in folds:
+        rows = np.isin(owner, tr)
+        h = cam.train_head(head0, Za[rows], y[owner[rows]], epochs=args.epochs)
+        oof[te] = cam.head_probs(h, Zc[te])
+        heads.append(h)
+    # the exported model is the fold model whose held-out blocks cover the most classes, so the
+    # example images on the page and the int8 check are images that model never saw
+    f = max(range(5), key=lambda i: (len(np.unique(y[folds[i][1]])), len(folds[i][1])))
+    head, held = heads[f], folds[f][1]
+    # put the trained head back into the full MobileNetV2 for export
+    model.features[cam.FROZEN:].load_state_dict(head[0].state_dict())
+    model.classifier.load_state_dict(head[3].state_dict())
+    model.eval()
+    with torch.no_grad():
+        full = torch.softmax(model(torch.from_numpy(Xc[:8])), 1).numpy()
+    assert np.allclose(full, cam.head_probs(head, Zc[:8]), atol=1e-5)
     fp32, int8 = out / "driver_fp32.onnx", out / "driver_int8.onnx"
     cam.export_onnx(model, fp32)
-    Xcal, _ = cam.cache_tensors(tr.sample(min(100, len(tr)), random_state=0), n_aug=0)
-    cam.quantize_int8(fp32, int8, Xcal)
-    p32, p8 = cam.onnx_probs(fp32, Xte), cam.onnx_probs(int8, Xte)
-    from sklearn.metrics import confusion_matrix, f1_score
-
-    def scores(p):
-        pred = p.argmax(1)
-        return {"accuracy": float((pred == yte).mean()), "macro_f1": float(f1_score(yte, pred, average="macro"))}
-
+    rng = np.random.default_rng(0)
+    cam.quantize_int8(fp32, int8, Xa[rng.choice(len(Xa), 100, replace=False)])
+    p32, p8 = cam.onnx_probs(fp32, Xc[held]), cam.onnx_probs(int8, Xc[held])
+    pred = oof.argmax(1)
+    maj = sum(int((y[te] == np.bincount(y[tr]).argmax()).sum()) for tr, te in folds) / len(df)
     summary = {
-        "images": int(len(df)), "blocks": int(df.block.nunique()), "test_images": int(len(te)),
-        "test_blocks": int(len(test_blocks)), "test_block_ids": test_blocks, "image_root": root.as_posix(),
+        "images": int(len(df)), "blocks": int(df.block.nunique()), "folds": 5,
         "classes": list(cam.CLASSES),
-        "class_counts": {c: int((df.label == k).sum()) for k, c in enumerate(cam.CLASSES)},
-        "torch": scores(p_torch), "onnx_fp32": scores(p32), "onnx_int8": scores(p8),
+        "class_counts": {c: int((y == k).sum()) for k, c in enumerate(cam.CLASSES)},
+        "cv_accuracy": float((pred == y).mean()), "cv_macro_f1": float(f1_score(y, pred, average="macro")),
+        "cv_recall": {c: float((pred[y == k] == k).mean()) for k, c in enumerate(cam.CLASSES)},
+        "cv_confusion": confusion_matrix(y, pred, labels=range(5)).tolist(),
+        "majority_baseline": float(maj), "linear_probe": probe,
+        "classes_by_block": df.groupby("block").cls.value_counts().unstack(fill_value=0).to_dict(orient="index"),
+        "export_fold": int(f), "export_heldout": [int(i) for i in held],
+        "export_heldout_accuracy_fp32": float((p32.argmax(1) == y[held]).mean()),
+        "export_heldout_accuracy_int8": float((p8.argmax(1) == y[held]).mean()),
         "agreement_int8_fp32": float((p8.argmax(1) == p32.argmax(1)).mean()),
-        "majority_baseline": float((yte == np.bincount(ya).argmax()).mean()),
+        "max_abs_prob_diff_int8": float(np.abs(p8 - p32).max()),
         "size_fp32_mb": fp32.stat().st_size / 1e6, "size_int8_mb": int8.stat().st_size / 1e6,
         "latency_fp32": cam.latency_ms(fp32), "latency_int8": cam.latency_ms(int8),
-        "confusion_int8": confusion_matrix(yte, p8.argmax(1), labels=range(5)).tolist(),
-        "train_augmented": int(len(Xa)), "epochs": args.epochs, "aug_per_image": args.aug,
+        "epochs": args.epochs, "aug_per_image": args.aug, "image_root": root.as_posix(),
+        "oof_correct": [int(v) for v in (pred == y)],
     }
     save_json(summary, RESULTS / "camera_summary.json")
-    # uncertainty sampling over the whole pool, as the next batch for Label Studio
-    Xall, _ = cam.cache_tensors(df, n_aug=0)
-    tasks = cam.uncertainty_sample([Path(p).parent.name + "/" + Path(p).name for p in df.path], cam.onnx_probs(int8, Xall), k=25)
+    tasks = cam.uncertainty_sample([Path(p).parent.name + "/" + Path(p).name for p in df.path], oof, k=25)
     save_json(tasks, ROOT / "labeling" / "next_batch_example.json")
     with mlflow_run("camera-mobilenetv2") as mf:
-        mf.log_params({"epochs": args.epochs, "aug": args.aug, "test_blocks": len(test_blocks)})
-        mf.log_metrics({"acc_int8": summary["onnx_int8"]["accuracy"], "f1_int8": summary["onnx_int8"]["macro_f1"],
+        mf.log_params({"epochs": args.epochs, "aug": args.aug, "folds": 5, "frozen_blocks": cam.FROZEN})
+        mf.log_metrics({"cv_accuracy": summary["cv_accuracy"], "cv_macro_f1": summary["cv_macro_f1"],
                         "latency_int8_ms": summary["latency_int8"]["median_ms"]})
-    print(json.dumps(summary, indent=1))
+    print(json.dumps({k: v for k, v in summary.items() if k not in ("oof_correct", "export_heldout")}, indent=1))
 
 
 def cmd_anp(_):
@@ -234,7 +266,7 @@ def main(argv=None):
     for name in ("ved", "drive", "scania", "anp", "export"):
         sub.add_parser(name)
     c = sub.add_parser("camera")
-    c.add_argument("--epochs", type=int, default=6)
+    c.add_argument("--epochs", type=int, default=15)
     c.add_argument("--aug", type=int, default=4)
     a = ap.parse_args(argv)
     RESULTS.mkdir(exist_ok=True)

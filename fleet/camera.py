@@ -218,3 +218,80 @@ def uncertainty_sample(paths: list[str], probs: np.ndarray, k: int) -> list[dict
                               "result": [{"from_name": "behaviour", "to_name": "image", "type": "choices",
                                           "value": {"choices": [CLASSES[int(probs[i].argmax())]]}}]}],
              "meta": {"uncertainty": float(u[i])}} for i in order]
+
+
+FROZEN = 14          # MobileNetV2 feature blocks kept at their ImageNet weights
+
+
+def split_model(pretrained: bool = True):
+    """(backbone, head): the frozen first blocks, and the rest of the network that is trained.
+    Training the head on cached backbone outputs is the same as fine-tuning with those blocks
+    frozen (in eval mode), only much faster on a CPU."""
+    import torch.nn as nn
+
+    m = build_model(pretrained=pretrained)
+    backbone = m.features[:FROZEN].eval()
+    head = nn.Sequential(m.features[FROZEN:], nn.AdaptiveAvgPool2d(1), nn.Flatten(), m.classifier)
+    return m, backbone, head
+
+
+def embed(backbone, X: np.ndarray, batch: int = 64) -> np.ndarray:
+    import torch
+
+    out = []
+    with torch.no_grad():
+        for i in range(0, len(X), batch):
+            out.append(backbone(torch.from_numpy(X[i:i + batch])).numpy())
+    return np.concatenate(out)
+
+
+def train_head(head, Z: np.ndarray, y: np.ndarray, epochs: int = 15, seed: int = 0, lr: float = 1e-3):
+    import copy
+
+    import torch
+    import torch.nn as nn
+
+    torch.manual_seed(seed)
+    head = copy.deepcopy(head)
+    opt = torch.optim.AdamW(head.parameters(), lr=lr, weight_decay=1e-4)
+    sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=epochs)
+    counts = np.bincount(y, minlength=len(CLASSES)).astype(np.float32)
+    loss_fn = nn.CrossEntropyLoss(weight=torch.tensor(counts.sum() / (len(CLASSES) * np.maximum(counts, 1))))
+    Zt, yt = torch.from_numpy(Z), torch.from_numpy(y).long()
+    g = torch.Generator().manual_seed(seed)
+    for _ in range(epochs):
+        head.train()
+        for idx in torch.randperm(len(Zt), generator=g).split(32):
+            opt.zero_grad()
+            loss_fn(head(Zt[idx]), yt[idx]).backward()
+            opt.step()
+        sched.step()
+    head.eval()
+    return head
+
+
+def head_probs(head, Z: np.ndarray) -> np.ndarray:
+    import torch
+
+    with torch.no_grad():
+        return torch.softmax(head(torch.from_numpy(Z)), dim=1).numpy()
+
+
+def linear_probe(backbone_full, X: np.ndarray, y: np.ndarray, groups: np.ndarray, seed: int = 0) -> dict:
+    """Logistic regression on the pooled ImageNet features, scored two ways: folds drawn at random
+    (photos of the same session on both sides) and folds grouped by capture block. The gap measures
+    how much of the accuracy comes from recognising the session rather than the behaviour."""
+    import torch
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.model_selection import GroupKFold, StratifiedKFold, cross_val_predict
+
+    backbone_full.eval()
+    with torch.no_grad():
+        F = np.concatenate([torch.nn.functional.adaptive_avg_pool2d(backbone_full(torch.from_numpy(X[i:i + 64])), 1)
+                            .flatten(1).numpy() for i in range(0, len(X), 64)])
+    lr = LogisticRegression(C=0.05, max_iter=5000, class_weight="balanced")
+    out = {}
+    for name, cv in (("random_folds", StratifiedKFold(5, shuffle=True, random_state=seed).split(F, y)),
+                     ("block_folds", GroupKFold(5).split(F, y, groups))):
+        out[name] = float((cross_val_predict(lr, F, y, cv=list(cv)) == y).mean())
+    return out

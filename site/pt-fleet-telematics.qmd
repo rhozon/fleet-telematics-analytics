@@ -10,7 +10,7 @@ toc: false
 # Telemetria de Frota: Condução, Consumo, Manutenção e Câmera Embarcada
 
 <p style="font-family:'IBM Plex Mono',monospace; font-size:.8rem; letter-spacing:.02em;">
-Painel com efeitos fixos · LightGBM · SHAP · Alertas sensíveis a custo · MobileNetV2 · ONNX int8 · DuckDB · dbt · Spark · MLflow · Sorteio por conglomerado · TESTS testes
+Painel com efeitos fixos · LightGBM · SHAP · Alertas sensíveis a custo · MobileNetV2 · ONNX int8 · DuckDB · dbt · Spark · MLflow · Sorteio por conglomerado · 23 testes
 </p>
 :::
 
@@ -44,13 +44,13 @@ treino, 2.272 dos quais tiveram o Componente X reparado durante o estudo, mais a
 e teste em que o histórico de cada caminhão para numa leitura sorteada, como acontece quando o
 modelo é usado na prática.
 
-**Câmera.** O Driver Behavior Image Dataset (Mendeley Data, CC BY 4.0): **CAM_IMAGES fotos** de
+**Câmera.** O Driver Behavior Image Dataset (Mendeley Data, CC BY 4.0): **464 fotos** de
 motoristas em carros e ônibus em Bangladesh, em cinco classes (condução segura, fazendo curva,
 falando ao telefone, digitando, outras atividades). Não tem classe de sonolência nem identificação
 do motorista.
 
 **Preço do diesel.** O levantamento semanal de preços de revenda da ANP, diesel S10, por estado,
-semana encerrada em ANP_WEEK_PT: **R$ ANP_NATIONAL_PT por litro** na média do país.
+semana encerrada em 28 de novembro de 2026: **R$ 7,24 por litro** na média do país.
 :::
 
 ::: {.rh-section}
@@ -107,7 +107,12 @@ arquivo de validação, **minimizando a matriz de custo do próprio desafio** (u
 **Câmera.** MobileNetV2 pré-treinada no ImageNet, com os últimos blocos e uma cabeça nova ajustados em
 PyTorch sobre quatro recortes aleatórios por imagem. Sem identificação do motorista, as imagens são
 agrupadas em **blocos de captura** (hora do EXIF; novo bloco depois de 3 minutos sem foto ou de 10
-minutos), e o conjunto de teste é feito de blocos inteiros, CAM_TEST_IMAGES imagens. O modelo é
+minutos): 20 blocos, e uma validação cruzada em cinco dobras mantém cada bloco inteiro, de modo
+que cada imagem é avaliada por um modelo que nunca viu o seu bloco. O modelo que vai para a página é
+um desses modelos de dobra, aquele cujos blocos separados cobrem todas as classes, então as imagens de
+exemplo do app (das suas 93 imagens separadas) também são inéditas para ele. Os 14 primeiros
+blocos da rede ficam com os pesos do ImageNet e sua saída é calculada uma vez só, o que deixa o
+treino rápido em CPU. O modelo é
 exportado para ONNX e quantizado para int8 (estático, por canal, calibrado em imagens de treino). O
 repositório traz a interface do Label Studio e um script que manda para a próxima rodada de rotulagem
 as imagens em que o modelo mais hesita (menor margem entre as duas classes mais prováveis).
@@ -140,21 +145,27 @@ cilindrada, rotação e peso lideram o ranking SHAP; entre os hábitos, vêm pri
 velocidade, as arrancadas bruscas e a marcha lenta.
 
 **Manutenção: 20% a menos que "inspecionar tudo", e a distância honesta.** Nos 5.046 caminhões da
-validação (136 com falha pela frente), o limiar escolhido só com dados de treino, **SCANIA_T_PT**,
-alerta SCANIA_ALERTS_PT caminhões, pega **SCANIA_CAUGHT das 136** falhas e custa **SCANIA_COST_PT** na
+validação (136 com falha pela frente), o limiar escolhido só com dados de treino, **0,180**,
+alerta 3.577 caminhões, pega **124 das 136** falhas e custa **39.629** na
 matriz do desafio, contra 49.566 para alertar todos e 57.400 para nunca alertar. O melhor limiar
-olhando para trás custaria SCANIA_BEST_PT, então a escolha feita antes de ver a validação perde pouco.
+olhando para trás custaria 39.249, então a escolha feita antes de ver a validação perde pouco.
 A discriminação é modesta: AUC de 0,79 em caminhões de treino fora da dobra cortados em leituras
 sorteadas, **0,64 na validação**. Com falhas tão raras e perdas tão caras, a regra certa alerta muito e
 deixa a oficina triar: o valor está em não perder falhas, não em precisão.
 
-**Câmera: CAM_ACC_PT de acerto em blocos de captura nunca vistos, CAM_LAT_PT ms na CPU de um notebook.**
-Nos blocos separados para teste, o modelo int8 acerta **CAM_ACC_PT das imagens** (F1 macro CAM_F1_PT)
-contra CAM_MAJ_PT chutando sempre a classe mais comum; o arquivo int8 tem **CAM_SIZE_PT MB**
-(CAM_SIZE32_PT MB em ponto flutuante) e concorda com o modelo em ponto flutuante em CAM_AGREE_PT das
-imagens de teste. Uma imagem leva CAM_LAT_PT ms em uma thread de CPU. Com poucos motoristas e fotos
-posadas, isto mostra o caminho completo (dados, separação, exportação, quantização, ciclo de
-rotulagem), não uma câmera pronta para a cabine.
+**Câmera: o caminho funciona, esta base não ensina a tarefa.** O arquivo int8 tem **2,6 MB**
+(8,9 MB em ponto flutuante), concorda com o modelo em ponto flutuante em 92% das
+imagens separadas, e uma imagem leva **21,0 ms** em uma thread de CPU. Mas em blocos de captura
+que nunca viu, o modelo acerta **29% das imagens** (F1 macro 0,32), abaixo dos 33% de
+chutar sempre a classe mais comum. O motivo está nos dados: cada classe foi fotografada em sessões
+próprias (as classes de telefone só em seis dos 20 blocos, a curva quase toda em outra sequência),
+então o cenário entrega a classe. Um modelo linear sobre as características do ImageNet mostra isso:
+**51% com dobras sorteadas, 15% com dobras agrupadas por bloco**. Uma separação
+aleatória teria mostrado mais que o triplo do número honesto, com o modelo reconhecendo o ônibus,
+não o telefone. É
+por isso que a separação importa, e por isso uma frota precisa de imagens próprias rotuladas,
+separadas por motorista, antes de qualquer número de acerto. A aba da câmera mostra a parte que roda
+no aparelho (carga, pré-processamento, inferência int8, latência) com este modelo.
 
 **Tamanho do teste.** Com 15 caminhões por filial durante 8 semanas, variação semanal de 10%, 12,8%
 entre caminhões do mesmo modelo e ICC de 0,1, detectar **economia de 5% pede 17 filiais por braço, 4%
@@ -216,5 +227,17 @@ python -m fleet.cli export     # dados da página
 
 Dados: Oh, LeBlanc e Peng, Vehicle Energy Dataset (Apache-2.0); Scania CV AB, SCANIA Component X dataset, Swedish National Data Service (CC BY 4.0); Sahin Afridi et al., Driver Behavior Image Dataset, Mendeley Data (CC BY 4.0); ANP, Levantamento de Preços de Combustíveis, série semanal por estado.
 
-REFS
+- Ayuso, M., Guillen, M. and Nielsen, J. P. (2019). Improving automobile insurance ratemaking using telematics: incorporating mileage and driver behaviour data. *Transportation*, 46(3), 735-752. [doi:10.1007/s11116-018-9890-7](https://doi.org/10.1007/s11116-018-9890-7)
+- Barkenbus, J. N. (2010). Eco-driving: An overlooked climate change initiative. *Energy Policy*, 38(2), 762-769. [doi:10.1016/j.enpol.2009.10.021](https://doi.org/10.1016/j.enpol.2009.10.021)
+- Guo, F. and Fang, Y. (2013). Individual driver risk assessment using naturalistic driving data. *Accident Analysis & Prevention*, 61, 3-9. [doi:10.1016/j.aap.2012.06.014](https://doi.org/10.1016/j.aap.2012.06.014)
+- Huang, Y., Ng, E. C. Y., Zhou, J. L., Surawski, N. C., Chan, E. F. C. and Hong, G. (2018). Eco-driving technology for sustainable road transport: A review. *Renewable and Sustainable Energy Reviews*, 93, 596-609. [doi:10.1016/j.rser.2018.05.030](https://doi.org/10.1016/j.rser.2018.05.030)
+- Kharazian, Z., Lindgren, T., Magnússon, S., Steinert, O. and Andersson Reyna, O. (2025). SCANIA Component X dataset: a real-world multivariate time series dataset for predictive maintenance. *Scientific Data*, 12(1). [doi:10.1038/s41597-025-04802-6](https://doi.org/10.1038/s41597-025-04802-6)
+- Lindgren, T., Steinert, O., Andersson Reyna, O., Kharazian, Z. and Magnússon, S. (2024). SCANIA Component X Dataset: A Real-World Multivariate Time Series Dataset for Predictive Maintenance. *Scania CV AB*. [doi:10.5878/jvb5-d390](https://doi.org/10.5878/jvb5-d390)
+- Oh, G., Leblanc, D. J. and Peng, H. (2022). Vehicle Energy Dataset (VED), A Large-Scale Dataset for Vehicle Energy Consumption Research. *IEEE Transactions on Intelligent Transportation Systems*, 23(4), 3302-3312. [doi:10.1109/TITS.2020.3035596](https://doi.org/10.1109/TITS.2020.3035596)
+- Ortega, J. D., Kose, N., Cañas, P., Chao, M. A., Unnervik, A., Nieto, M. et al. (2020). DMD: A Large-Scale Multi-modal Driver Monitoring Dataset for Attention and Alertness Analysis. *Lecture Notes in Computer Science*, 387-405. [doi:10.1007/978-3-030-66823-5_23](https://doi.org/10.1007/978-3-030-66823-5_23)
+- Prytz, R., Nowaczyk, S., Rögnvaldsson, T. and Byttner, S. (2015). Predicting the need for vehicle compressor repairs using maintenance records and logged vehicle data. *Engineering Applications of Artificial Intelligence*, 41, 139-150. [doi:10.1016/j.engappai.2015.02.009](https://doi.org/10.1016/j.engappai.2015.02.009)
+- Romera, E., Bergasa, L. M. and Arroyo, R. (2016). Need data for driver behaviour analysis? Presenting the public UAH-DriveSet. *2016 IEEE 19th International Conference on Intelligent Transportation Systems (ITSC)*, 387-392. [doi:10.1109/ITSC.2016.7795584](https://doi.org/10.1109/ITSC.2016.7795584)
+- Sahin Afridi, A., Kafy, A., Nessa Moon, M. N. and Shakil, M. S. (2024). Driver Behavior Image Dataset. *Mendeley Data*. [doi:10.17632/6y3g6vs2k4.2](https://doi.org/10.17632/6y3g6vs2k4.2)
+- Sandler, M., Howard, A., Zhu, M., Zhmoginov, A. and Chen, L. C. (2018). MobileNetV2: Inverted Residuals and Linear Bottlenecks. *2018 IEEE/CVF Conference on Computer Vision and Pattern Recognition*, 4510-4520. [doi:10.1109/CVPR.2018.00474](https://doi.org/10.1109/CVPR.2018.00474)
+- Schall, D. L. and Mohnen, A. (2017). Incentivizing energy-efficient behavior at work: An empirical investigation using a natural field experiment on eco-driving. *Applied Energy*, 185, 1757-1768. [doi:10.1016/j.apenergy.2015.10.163](https://doi.org/10.1016/j.apenergy.2015.10.163)
 :::

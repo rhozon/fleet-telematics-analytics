@@ -21,7 +21,7 @@ model running in the browser, trial planner):
 |---|---|---|
 | [Vehicle Energy Dataset](https://github.com/gsoh/VED) (Oh, LeBlanc and Peng) | 22.4 million OBD-II samples of 383 cars, Ann Arbor, Nov 2017 to Nov 2018 | Apache-2.0 |
 | [SCANIA Component X](https://doi.org/10.5878/jvb5-d390) (Scania CV AB, SND) | Operational readouts of 23,550 trucks, repair times, validation labels (IDA 2024 Industrial Challenge) | CC BY 4.0 |
-| [Driver Behavior Image Dataset](https://doi.org/10.17632/6y3g6vs2k4.2) (Sahin Afridi et al., Mendeley Data) | CAM_IMAGES in-cab photos, five classes | CC BY 4.0 |
+| [Driver Behavior Image Dataset](https://doi.org/10.17632/6y3g6vs2k4.2) (Sahin Afridi et al., Mendeley Data) | 464 in-cab photos, five classes | CC BY 4.0 |
 | [ANP, Levantamento de Preços de Combustíveis](https://www.gov.br/anp/pt-br/assuntos/precos-e-defesa-da-concorrencia/precos/levantamento-de-precos-de-combustiveis-ultimas-semanas-pesquisadas) | Weekly retail price of diesel S10 by state | Brazilian open government data |
 
 The data are not in the repository. `tests/data` holds a small VED sample (9 trips, Apache-2.0) and a
@@ -67,22 +67,19 @@ Aug to Nov 2018), mean absolute error: LightGBM 0.80, panel 0.96, car's own mean
 | Never alert | 57,400 |
 | Alert every truck | 49,566 |
 | Expected-cost decision on the 5-class model | 46,773 |
-| **Alert if P(failure within 48) >= SCANIA_T (chosen on training data)** | **SCANIA_COST** |
-| Best threshold in hindsight (SCANIA_BESTT) | SCANIA_BEST |
+| **Alert if P(failure within 48) >= 0.180 (chosen on training data)** | **39,629** |
+| Best threshold in hindsight (0.185) | 39,249 |
 
 AUC 0.79 on held-out training trucks cut at random readouts, 0.64 on validation.
 
-**Camera** (CAM_TEST_IMAGES test images in CAM_TEST_BLOCKS whole capture blocks):
-
-| | Accuracy | Macro F1 |
-|---|---|---|
-| Most common class | CAM_MAJ | |
-| PyTorch | CAM_ACC_TORCH | CAM_F1_TORCH |
-| ONNX float32 | CAM_ACC_32 | CAM_F1_32 |
-| ONNX int8 | CAM_ACC | CAM_F1 |
-
-int8 file CAM_SIZE MB (float32 CAM_SIZE32 MB); latency on one CPU thread CAM_LAT ms (float32
-CAM_LAT32 ms).
+**Camera** (five-fold cross-validation grouped by capture block, 20 blocks): accuracy
+29%, macro F1 0.32, against 33% for the most common class: the model does not generalise to
+unseen sessions. Each class was shot in its own sessions, so the scene gives the class away; a linear
+probe on ImageNet features gets 51% with random folds and 15% with block folds. Recall:
+safe driving 27%; turning 8%; talking phone 56%; texting phone 19%; other activities 37%. The pipeline (export, int8, latency, browser, labelling loop) is the deliverable here. The exported
+model is the fold model whose held-out blocks cover every class; on its 93 held-out images,
+float32 27% and int8 26% right, 92% agreement. int8 file 2.6 MB (float32
+8.9 MB); latency on one CPU thread 21.0 ms (float32 24.7 ms).
 
 **Trial size.** 15 trucks per branch, 8 weeks, week-to-week CV 10%, between-truck CV 12.8% (both from
 VED), ICC 0.1, 80% power: 17 branches per arm for a 5% saving, 27 for 4%, 48 for 3%.

@@ -9,3 +9,4 @@ mlflow.db
 dbt/target/
 dbt/logs/
 dbt/.user.yml
+results/site_images/

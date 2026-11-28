@@ -1,0 +1,652 @@
+[
+ {
+  "data": {
+   "image": "safe_driving/IMG_20240930_133207213_HDR_AE.jpg"
+  },
+  "predictions": [
+   {
+    "model_version": "mobilenetv2-int8",
+    "score": 0.318798303604126,
+    "result": [
+     {
+      "from_name": "behaviour",
+      "to_name": "image",
+      "type": "choices",
+      "value": {
+       "choices": [
+        "safe_driving"
+       ]
+      }
+     }
+    ]
+   }
+  ],
+  "meta": {
+   "uncertainty": 0.9968650043010712
+  }
+ },
+ {
+  "data": {
+   "image": "safe_driving/Screenshot_108.png"
+  },
+  "predictions": [
+   {
+    "model_version": "mobilenetv2-int8",
+    "score": 0.35373252630233765,
+    "result": [
+     {
+      "from_name": "behaviour",
+      "to_name": "image",
+      "type": "choices",
+      "value": {
+       "choices": [
+        "safe_driving"
+       ]
+      }
+     }
+    ]
+   }
+  ],
+  "meta": {
+   "uncertainty": 0.992533415555954
+  }
+ },
+ {
+  "data": {
+   "image": "other_activities/IMG_3740.JPG"
+  },
+  "predictions": [
+   {
+    "model_version": "mobilenetv2-int8",
+    "score": 0.45223841071128845,
+    "result": [
+     {
+      "from_name": "behaviour",
+      "to_name": "image",
+      "type": "choices",
+      "value": {
+       "choices": [
+        "turning"
+       ]
+      }
+     }
+    ]
+   }
+  ],
+  "meta": {
+   "uncertainty": 0.9794915616512299
+  }
+ },
+ {
+  "data": {
+   "image": "safe_driving/IMG_20240930_132720496_HDR_AE.jpg"
+  },
+  "predictions": [
+   {
+    "model_version": "mobilenetv2-int8",
+    "score": 0.38922974467277527,
+    "result": [
+     {
+      "from_name": "behaviour",
+      "to_name": "image",
+      "type": "choices",
+      "value": {
+       "choices": [
+        "safe_driving"
+       ]
+      }
+     }
+    ]
+   }
+  ],
+  "meta": {
+   "uncertainty": 0.9794325232505798
+  }
+ },
+ {
+  "data": {
+   "image": "other_activities/IMG_20240930_140109014_HDR_AE.jpg"
+  },
+  "predictions": [
+   {
+    "model_version": "mobilenetv2-int8",
+    "score": 0.3497646450996399,
+    "result": [
+     {
+      "from_name": "behaviour",
+      "to_name": "image",
+      "type": "choices",
+      "value": {
+       "choices": [
+        "other_activities"
+       ]
+      }
+     }
+    ]
+   }
+  ],
+  "meta": {
+   "uncertainty": 0.9775684773921967
+  }
+ },
+ {
+  "data": {
+   "image": "other_activities/IMG_20240930_144133278_HDR_AE.jpg"
+  },
+  "predictions": [
+   {
+    "model_version": "mobilenetv2-int8",
+    "score": 0.5143746733665466,
+    "result": [
+     {
+      "from_name": "behaviour",
+      "to_name": "image",
+      "type": "choices",
+      "value": {
+       "choices": [
+        "other_activities"
+       ]
+      }
+     }
+    ]
+   }
+  ],
+  "meta": {
+   "uncertainty": 0.9710813462734222
+  }
+ },
+ {
+  "data": {
+   "image": "talking_phone/IMG_3748.JPG"
+  },
+  "predictions": [
+   {
+    "model_version": "mobilenetv2-int8",
+    "score": 0.443532258272171,
+    "result": [
+     {
+      "from_name": "behaviour",
+      "to_name": "image",
+      "type": "choices",
+      "value": {
+       "choices": [
+        "talking_phone"
+       ]
+      }
+     }
+    ]
+   }
+  ],
+  "meta": {
+   "uncertainty": 0.9655877947807312
+  }
+ },
+ {
+  "data": {
+   "image": "other_activities/IMG_20240930_140942331_HDR_AE.jpg"
+  },
+  "predictions": [
+   {
+    "model_version": "mobilenetv2-int8",
+    "score": 0.5185832977294922,
+    "result": [
+     {
+      "from_name": "behaviour",
+      "to_name": "image",
+      "type": "choices",
+      "value": {
+       "choices": [
+        "other_activities"
+       ]
+      }
+     }
+    ]
+   }
+  ],
+  "meta": {
+   "uncertainty": 0.962803989648819
+  }
+ },
+ {
+  "data": {
+   "image": "other_activities/IMG_20240930_140427676_HDR_AE.jpg"
+  },
+  "predictions": [
+   {
+    "model_version": "mobilenetv2-int8",
+    "score": 0.5011148452758789,
+    "result": [
+     {
+      "from_name": "behaviour",
+      "to_name": "image",
+      "type": "choices",
+      "value": {
+       "choices": [
+        "turning"
+       ]
+      }
+     }
+    ]
+   }
+  ],
+  "meta": {
+   "uncertainty": 0.9625307321548462
+  }
+ },
+ {
+  "data": {
+   "image": "turning/IMG_20240930_140245274_HDR_AE.jpg"
+  },
+  "predictions": [
+   {
+    "model_version": "mobilenetv2-int8",
+    "score": 0.2991388142108917,
+    "result": [
+     {
+      "from_name": "behaviour",
+      "to_name": "image",
+      "type": "choices",
+      "value": {
+       "choices": [
+        "texting_phone"
+       ]
+      }
+     }
+    ]
+   }
+  ],
+  "meta": {
+   "uncertainty": 0.9557063281536102
+  }
+ },
+ {
+  "data": {
+   "image": "turning/IMG_20240930_140922861_HDR_AE.jpg"
+  },
+  "predictions": [
+   {
+    "model_version": "mobilenetv2-int8",
+    "score": 0.5178878307342529,
+    "result": [
+     {
+      "from_name": "behaviour",
+      "to_name": "image",
+      "type": "choices",
+      "value": {
+       "choices": [
+        "safe_driving"
+       ]
+      }
+     }
+    ]
+   }
+  ],
+  "meta": {
+   "uncertainty": 0.9440785348415375
+  }
+ },
+ {
+  "data": {
+   "image": "safe_driving/IMG_20240930_132718168_HDR_AE.jpg"
+  },
+  "predictions": [
+   {
+    "model_version": "mobilenetv2-int8",
+    "score": 0.4093969762325287,
+    "result": [
+     {
+      "from_name": "behaviour",
+      "to_name": "image",
+      "type": "choices",
+      "value": {
+       "choices": [
+        "turning"
+       ]
+      }
+     }
+    ]
+   }
+  ],
+  "meta": {
+   "uncertainty": 0.939343273639679
+  }
+ },
+ {
+  "data": {
+   "image": "safe_driving/IMG_20240930_133855720_HDR_AE.jpg"
+  },
+  "predictions": [
+   {
+    "model_version": "mobilenetv2-int8",
+    "score": 0.4540891647338867,
+    "result": [
+     {
+      "from_name": "behaviour",
+      "to_name": "image",
+      "type": "choices",
+      "value": {
+       "choices": [
+        "safe_driving"
+       ]
+      }
+     }
+    ]
+   }
+  ],
+  "meta": {
+   "uncertainty": 0.9330219924449921
+  }
+ },
+ {
+  "data": {
+   "image": "other_activities/photo_2024-09-14_14-51-04 (3).jpg"
+  },
+  "predictions": [
+   {
+    "model_version": "mobilenetv2-int8",
+    "score": 0.4721480906009674,
+    "result": [
+     {
+      "from_name": "behaviour",
+      "to_name": "image",
+      "type": "choices",
+      "value": {
+       "choices": [
+        "turning"
+       ]
+      }
+     }
+    ]
+   }
+  ],
+  "meta": {
+   "uncertainty": 0.9323874115943909
+  }
+ },
+ {
+  "data": {
+   "image": "other_activities/IMG_20240930_144254435_HDR_AE.jpg"
+  },
+  "predictions": [
+   {
+    "model_version": "mobilenetv2-int8",
+    "score": 0.49624577164649963,
+    "result": [
+     {
+      "from_name": "behaviour",
+      "to_name": "image",
+      "type": "choices",
+      "value": {
+       "choices": [
+        "turning"
+       ]
+      }
+     }
+    ]
+   }
+  ],
+  "meta": {
+   "uncertainty": 0.9307812750339508
+  }
+ },
+ {
+  "data": {
+   "image": "other_activities/IMG_20241028_143312568_HDR_AE.jpg"
+  },
+  "predictions": [
+   {
+    "model_version": "mobilenetv2-int8",
+    "score": 0.525890052318573,
+    "result": [
+     {
+      "from_name": "behaviour",
+      "to_name": "image",
+      "type": "choices",
+      "value": {
+       "choices": [
+        "safe_driving"
+       ]
+      }
+     }
+    ]
+   }
+  ],
+  "meta": {
+   "uncertainty": 0.9200850427150726
+  }
+ },
+ {
+  "data": {
+   "image": "safe_driving/IMG_20240930_133439409_HDR_AE.jpg"
+  },
+  "predictions": [
+   {
+    "model_version": "mobilenetv2-int8",
+    "score": 0.5223926305770874,
+    "result": [
+     {
+      "from_name": "behaviour",
+      "to_name": "image",
+      "type": "choices",
+      "value": {
+       "choices": [
+        "turning"
+       ]
+      }
+     }
+    ]
+   }
+  ],
+  "meta": {
+   "uncertainty": 0.9197297394275665
+  }
+ },
+ {
+  "data": {
+   "image": "other_activities/IMG_20240930_133817978_HDR_AE.jpg"
+  },
+  "predictions": [
+   {
+    "model_version": "mobilenetv2-int8",
+    "score": 0.4359841048717499,
+    "result": [
+     {
+      "from_name": "behaviour",
+      "to_name": "image",
+      "type": "choices",
+      "value": {
+       "choices": [
+        "texting_phone"
+       ]
+      }
+     }
+    ]
+   }
+  ],
+  "meta": {
+   "uncertainty": 0.9155973196029663
+  }
+ },
+ {
+  "data": {
+   "image": "texting_phone/IMG_20240930_133828836_HDR_AE.jpg"
+  },
+  "predictions": [
+   {
+    "model_version": "mobilenetv2-int8",
+    "score": 0.5354926586151123,
+    "result": [
+     {
+      "from_name": "behaviour",
+      "to_name": "image",
+      "type": "choices",
+      "value": {
+       "choices": [
+        "turning"
+       ]
+      }
+     }
+    ]
+   }
+  ],
+  "meta": {
+   "uncertainty": 0.9132627546787262
+  }
+ },
+ {
+  "data": {
+   "image": "other_activities/IMG_20240930_140548437_HDR.jpg"
+  },
+  "predictions": [
+   {
+    "model_version": "mobilenetv2-int8",
+    "score": 0.5448436737060547,
+    "result": [
+     {
+      "from_name": "behaviour",
+      "to_name": "image",
+      "type": "choices",
+      "value": {
+       "choices": [
+        "texting_phone"
+       ]
+      }
+     }
+    ]
+   }
+  ],
+  "meta": {
+   "uncertainty": 0.9102951884269714
+  }
+ },
+ {
+  "data": {
+   "image": "safe_driving/IMG_20241028_142851900_HDR_AE.jpg"
+  },
+  "predictions": [
+   {
+    "model_version": "mobilenetv2-int8",
+    "score": 0.5383459329605103,
+    "result": [
+     {
+      "from_name": "behaviour",
+      "to_name": "image",
+      "type": "choices",
+      "value": {
+       "choices": [
+        "safe_driving"
+       ]
+      }
+     }
+    ]
+   }
+  ],
+  "meta": {
+   "uncertainty": 0.910118043422699
+  }
+ },
+ {
+  "data": {
+   "image": "turning/IMG_20241028_143059510_HDR_AE.jpg"
+  },
+  "predictions": [
+   {
+    "model_version": "mobilenetv2-int8",
+    "score": 0.5429234504699707,
+    "result": [
+     {
+      "from_name": "behaviour",
+      "to_name": "image",
+      "type": "choices",
+      "value": {
+       "choices": [
+        "other_activities"
+       ]
+      }
+     }
+    ]
+   }
+  ],
+  "meta": {
+   "uncertainty": 0.9099415242671967
+  }
+ },
+ {
+  "data": {
+   "image": "other_activities/IMG_20240930_143935651_HDR_AE.jpg"
+  },
+  "predictions": [
+   {
+    "model_version": "mobilenetv2-int8",
+    "score": 0.5280312299728394,
+    "result": [
+     {
+      "from_name": "behaviour",
+      "to_name": "image",
+      "type": "choices",
+      "value": {
+       "choices": [
+        "other_activities"
+       ]
+      }
+     }
+    ]
+   }
+  ],
+  "meta": {
+   "uncertainty": 0.9026488065719604
+  }
+ },
+ {
+  "data": {
+   "image": "turning/IMG_20241028_142935673_HDR_AE.jpg"
+  },
+  "predictions": [
+   {
+    "model_version": "mobilenetv2-int8",
+    "score": 0.4766283929347992,
+    "result": [
+     {
+      "from_name": "behaviour",
+      "to_name": "image",
+      "type": "choices",
+      "value": {
+       "choices": [
+        "other_activities"
+       ]
+      }
+     }
+    ]
+   }
+  ],
+  "meta": {
+   "uncertainty": 0.9020529687404633
+  }
+ },
+ {
+  "data": {
+   "image": "turning/IMG_20240930_133013841_HDR_AE.jpg"
+  },
+  "predictions": [
+   {
+    "model_version": "mobilenetv2-int8",
+    "score": 0.5464366674423218,
+    "result": [
+     {
+      "from_name": "behaviour",
+      "to_name": "image",
+      "type": "choices",
+      "value": {
+       "choices": [
+        "other_activities"
+       ]
+      }
+     }
+    ]
+   }
+  ],
+  "meta": {
+   "uncertainty": 0.8984428942203522
+  }
+ }
+]

@@ -51,16 +51,17 @@ def example_trips(t: pd.DataFrame, pred: np.ndarray, work: Path, k: int = 10, ma
 
 
 def camera_examples(results: Path, out_dir: Path, per_class: int = 1) -> list[dict]:
-    """One held-out image per class, centre-cropped to 224 px, with the int8 model's probabilities."""
+    """One image per class from the blocks the exported model never saw, centre-cropped to 224 px."""
     from PIL import Image, ImageOps
 
     idx = pd.read_csv(results / "camera_index.csv")
-    data_root = Path(json.loads((results / "camera_summary.json").read_text())["image_root"])
-    tb = set(json.loads((results / "camera_summary.json").read_text())["test_block_ids"])
+    summ = json.loads((results / "camera_summary.json").read_text())
+    data_root = Path(summ["image_root"])
+    held = set(summ["export_heldout"])
     out_dir.mkdir(parents=True, exist_ok=True)
     ex = []
     for k, c in enumerate(cam.CLASSES):
-        rows = idx[(idx.label == k) & idx.block.isin(tb)].head(per_class)
+        rows = idx[(idx.label == k) & idx.index.isin(held)].head(per_class)
         for i, row in enumerate(rows.itertuples()):
             im = ImageOps.exif_transpose(Image.open(data_root / row.file)).convert("RGB")
             w, h = im.size
@@ -110,7 +111,8 @@ def build_site(results: Path, work: Path) -> Path:
         "trips": trips,
         "scania": {**{k: v for k, v in sc.items()},
                    "curve": curve.round(3).to_dict(orient="list")},
-        "camera": {k: v for k, v in cam_s.items() if k not in ("image_root", "test_block_ids")} | {"examples": examples},
+        "camera": {k: v for k, v in cam_s.items() if k not in ("image_root", "export_heldout", "oof_correct")}
+                  | {"examples": examples},
     }
     out = results / "site.json"
     out.write_text(json.dumps(site, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
