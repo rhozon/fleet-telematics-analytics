@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 import duckdb
+import pandas as pd
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -21,8 +22,9 @@ def test_spark_matches_dbt(tmp_path):
 
     spark = session("test")
     try:
-        sp = trip_features(spark.read.parquet(str(DATA / "ved_sample.parquet")),
-                           spark.read.parquet(str(DATA / "vehicles_sample.parquet"))).toPandas()
+        rows = trip_features(spark.read.parquet(str(DATA / "ved_sample.parquet")),
+                             spark.read.parquet(str(DATA / "vehicles_sample.parquet"))).collect()
+        sp = pd.DataFrame([r.asDict() for r in rows])   # collect(): toPandas needs distutils on 3.12
     finally:
         spark.stop()
     db = tmp_path / "f.duckdb"
