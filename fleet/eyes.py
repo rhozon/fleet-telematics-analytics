@@ -241,6 +241,28 @@ def balanced_threshold(p_closed: np.ndarray, closed: np.ndarray) -> float:
     return t_best
 
 
+def person_calibration(p_open, p_closed, min_balanced: float = 0.75) -> dict:
+    """Threshold for one person and one camera, from a few seconds with the eyes open and a few closed.
+
+    The cut is the balanced threshold on these frames, moved down to midway between it and the highest
+    score below it, so it keeps the same split of the calibration frames with a margin on both sides.
+    It is not usable (ok False) when a sample is empty, when the closed eyes do not score higher than
+    the open ones in the median, or when the split leaves the mean of the two recalls below min_balanced;
+    the caller then keeps its default."""
+    po, pc = np.asarray(p_open, dtype=float), np.asarray(p_closed, dtype=float)
+    if not po.size or not pc.size:
+        return {"threshold": None, "balanced_accuracy": None, "ok": False}
+    p = np.concatenate([po, pc])
+    closed = np.concatenate([np.zeros(po.size, int), np.ones(pc.size, int)])
+    t = balanced_threshold(p, closed)
+    below = p[p < t]
+    thr = float((t + below.max()) / 2) if below.size else float(t)
+    hit = p >= thr
+    bal = float((hit[closed == 1].mean() + (~hit[closed == 0]).mean()) / 2)
+    ok = bool(np.median(pc) > np.median(po) and bal >= min_balanced)
+    return {"threshold": thr, "balanced_accuracy": bal, "ok": ok}
+
+
 # ------------------------------------------------------------------------------- PERCLOS
 
 def perclos(closed: np.ndarray, fps: float, window_s: float) -> np.ndarray:

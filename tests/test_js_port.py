@@ -50,6 +50,13 @@ def cases():
         closed = rng.random(int(fps * win * 3)) < 0.2
         want = [None if np.isnan(v) else float(v) for v in ey.perclos(closed, fps, win)]
         out.append(("perclos", [[int(c) for c in closed], fps, win], want))
+    for _ in range(30):
+        po = [round(float(x), 4) for x in rng.beta(2, 6, int(rng.integers(0, 40)))]
+        pc = [round(float(x), 4) for x in rng.beta(float(rng.uniform(1, 6)), 2, int(rng.integers(0, 40)))]
+        out.append(("personCalibration", [po, pc, 0.75], ey.person_calibration(po, pc)))
+        if po and pc:
+            lab = [0] * len(po) + [1] * len(pc)
+            out.append(("balancedThreshold", [po + pc, lab], ey.balanced_threshold(np.array(po + pc), np.array(lab))))
     row = {f"alert_{k}": int(rng.integers(0, 50)) for k in range(5)} | {f"quiet_{k}": int(rng.integers(0, 50)) for k in range(5)}
     out.append(("policyCost", [row], float(sum(row[f"alert_{k}"] * COST[k, 4] + row[f"quiet_{k}"] * COST[k, 0] for k in range(5)))))
     return out

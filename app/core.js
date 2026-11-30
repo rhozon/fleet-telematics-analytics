@@ -105,9 +105,32 @@
   function measuredPerclos(p, tpr, fpr) { return p * tpr + (1 - p) * fpr; }
   function correctedPerclos(m, tpr, fpr) { return Math.min(1, Math.max(0, (m - fpr) / (tpr - fpr))); }
 
+  // threshold on P(closed) that maximises the mean of the two recalls, the lowest on ties (eyes.balanced_threshold)
+  function balanced(p, closed, t) {
+    var h1 = 0, n1 = 0, h0 = 0, n0 = 0;
+    for (var i = 0; i < p.length; i++) { if (closed[i]) { n1++; if (p[i] >= t) h1++; } else { n0++; if (p[i] < t) h0++; } }
+    return (h1 / n1 + h0 / n0) / 2;
+  }
+  function balancedThreshold(p, closed) {
+    var u = p.slice().sort(function (a, b) { return a - b; }).filter(function (v, i, a) { return i === 0 || v !== a[i - 1]; });
+    var best = -1, tBest = 0.5;
+    for (var i = 0; i < u.length; i++) { var b = balanced(p, closed, u[i]); if (b > best + 1e-12) { best = b; tBest = u[i]; } }
+    return tBest;
+  }
+  function median(a) { var s = a.slice().sort(function (x, y) { return x - y; }), n = s.length; return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2; }
+  // per-person threshold from a few seconds of open and of closed eyes (eyes.person_calibration)
+  function personCalibration(pOpen, pClosed, minBalanced) {
+    if (minBalanced == null) minBalanced = 0.75;
+    if (!pOpen.length || !pClosed.length) return {threshold: null, balanced_accuracy: null, ok: false};
+    var p = pOpen.concat(pClosed), closed = pOpen.map(function () { return 0; }).concat(pClosed.map(function () { return 1; }));
+    var t = balancedThreshold(p, closed), below = p.filter(function (v) { return v < t; });
+    var thr = below.length ? (t + Math.max.apply(null, below)) / 2 : t, bal = balanced(p, closed, thr);
+    return {threshold: thr, balanced_accuracy: bal, ok: median(pClosed) > median(pOpen) && bal >= minBalanced};
+  }
+
   var api = { BEHAVIOURS: BEHAVIOURS, COST: COST, predictedL100: predictedL100, monthlyCost: monthlyCost,
               scenario: scenario, normCdf: normCdf, normInv: normInv, power: power, branchesNeeded: branchesNeeded,
               weeksNeeded: weeksNeeded, policyCost: policyCost, perclos: perclos, measuredPerclos: measuredPerclos,
-              correctedPerclos: correctedPerclos };
+              correctedPerclos: correctedPerclos, balancedThreshold: balancedThreshold, personCalibration: personCalibration };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; } else { root.FleetCore = api; }
 })(this);

@@ -69,8 +69,8 @@ página.
 <link rel="stylesheet" href="../../assets/case16/sim.css?v=2">
 <div id="flt-app" data-src="../../assets/case16/data.json?v=2" data-base="../../assets/case16/"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-<script src="../../assets/case16/core.js?v=2"></script>
-<script src="../../assets/case16/sim.js?v=2"></script>
+<script src="../../assets/case16/core.js?v=3"></script>
+<script src="../../assets/case16/sim.js?v=3"></script>
 ```
 :::
 
@@ -130,7 +130,12 @@ que é o que faz uma calibração por câmera e por motorista nos primeiros minu
 
 **No aparelho.** No app, o Face Landmarker da MediaPipe (Kartynnik et al., 2019) acha os cantos dos
 olhos na imagem da webcam, os dois olhos são recortados tão justos quanto as caixas que funcionaram
-melhor, e o modelo int8 roda no navegador com o onnxruntime-web.
+melhor, e o modelo int8 roda no navegador com o onnxruntime-web. O limiar começa em 0,5, e uma
+calibração de seis segundos (três de olhos abertos, três fechados, guiados por bipes) escolhe um
+limiar para quem está diante da câmera, pela mesma regra usada na segunda câmera. O PERCLOS só
+aparece depois de uma calibração que separe olho aberto de fechado; quando não separa, o app avisa e
+não mostra nenhum. Numa webcam de notebook de frente para uma janela clara, não separou: olhos
+abertos e fechados tiveram notas parecidas, então esse terceiro domínio pede mais que um limiar novo.
 
 **Teste de treinamento.** O treinamento é sorteado por filial, para que motoristas que dividem o
 pátio não contaminem o grupo de controle. A variância da média de consumo de uma filial junta a
@@ -213,8 +218,9 @@ escolher vias mais movimentadas de um jeito que as células de GPS não captam. 
 calculado pelo fluxo de ar, não medido na bomba. As variáveis da Scania são anonimizadas e o desafio
 avisa que as frequências de reparo e de leitura podem ter sido alteradas, então os custos estão nas
 unidades do desafio. O modelo de olhos foi treinado com 37 pessoas, a maioria homens, em
-infravermelho; a segunda câmera tem três pessoas, e uma webcam à luz do dia é um terceiro domínio,
-por isso o app usa o limiar recalibrado em luz visível. O PERCLOS feito só do estado do olho não vê
+infravermelho; a segunda câmera tem três pessoas, e uma webcam à luz do dia é um terceiro domínio:
+numa webcam de notebook, o limiar recalibrado no Raspberry Pi marcou olhos abertos como fechados,
+por isso o app calibra por pessoa. O PERCLOS feito só do estado do olho não vê
 cabeceio nem bocejo, e as piscadas e os microcochilos do simulador são sintéticos. O planejador supõe o mesmo efeito do treinamento
 em todas as filiais.
 :::

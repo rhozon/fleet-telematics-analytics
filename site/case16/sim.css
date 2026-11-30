@@ -33,3 +33,7 @@
 #flt-app .flt-prob.top span { font-weight: 700; }
 #flt-app .flt-prob b { font: 500 .78rem 'IBM Plex Mono', monospace; text-align: right; }
 @media (max-width: 600px) { #flt-app .flt-chart { height: 300px; } #flt-app .flt-square { height: 300px; } }
+#flt-app .flt-check { display: flex; align-items: center; gap: .35rem; font-size: .82rem; }
+#flt-app .flt-eye { width: 96px; height: 96px; image-rendering: pixelated; border: 1px solid rgba(127,127,127,.4); border-radius: 4px; }
+#flt-app .flt-view video { width: 240px; height: 180px; object-fit: cover; transform: scaleX(-1); }
+#flt-app h4 { font-size: .95rem; margin: 1.4rem 0 .4rem; }

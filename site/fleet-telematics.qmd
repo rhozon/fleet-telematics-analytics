@@ -66,8 +66,8 @@ live on your own webcam; and size the coaching trial. Nothing you enter or film 
 <link rel="stylesheet" href="../assets/case16/sim.css?v=2">
 <div id="flt-app" data-src="../assets/case16/data.json?v=2" data-base="../assets/case16/"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-<script src="../assets/case16/core.js?v=2"></script>
-<script src="../assets/case16/sim.js?v=2"></script>
+<script src="../assets/case16/core.js?v=3"></script>
+<script src="../assets/case16/sim.js?v=3"></script>
 ```
 :::
 
@@ -125,7 +125,12 @@ is what a per-camera, per-driver calibration does in the first minutes of use.
 
 **On the device.** In the app, MediaPipe's Face Landmarker (Kartynnik et al., 2019) finds the eye
 corners in the webcam image, both eyes are cropped as tightly as the boxes that worked best, and
-the int8 model runs in the browser with onnxruntime-web.
+the int8 model runs in the browser with onnxruntime-web. The threshold starts at 0.5, and a
+six-second calibration (three with the eyes open, three closed, cued by beeps) picks one for the
+person in front of the camera with the same rule used on the second camera. PERCLOS is shown only
+after a calibration that separates open from closed eyes; when it cannot, the app says so and shows
+none. On a laptop webcam facing a bright window it could not: open and closed eyes scored about the
+same, so this third domain needs more than a new threshold.
 
 **Coaching trial.** Coaching is assigned by branch, so that drivers who share a yard do not
 contaminate the control group. The variance of a branch's mean consumption combines the spread
@@ -206,8 +211,9 @@ month, the weather and the road type, but a driver who brakes hard may also choo
 ways the GPS cells do not capture. Fuel is computed from air flow, not measured at the pump. Scania's
 variables are anonymised and the challenge notes that repair and readout frequencies may have been
 altered, so the costs are in the challenge's units. The eye model was trained on 37 people, mostly men, in infrared; the
-second camera has three people, and a webcam in daylight is a third domain, which is why the app
-uses the threshold recalibrated on visible light. PERCLOS from eye state alone does not see head
+second camera has three people, and a webcam in daylight is a third domain: on a laptop webcam the
+threshold recalibrated on the Raspberry Pi marked open eyes as closed, which is why the app
+calibrates per person instead. PERCLOS from eye state alone does not see head
 nods or yawns, and the simulator's blinks and microsleeps are synthetic. The trial planner assumes the coaching effect is the same
 in every branch.
 :::

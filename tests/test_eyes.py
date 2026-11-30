@@ -106,3 +106,18 @@ def test_balanced_threshold_maximises_mean_of_both_recalls():
     hit = p >= t
     bal = (hit[closed == 1].mean() + (~hit[closed == 0]).mean()) / 2
     assert bal == pytest.approx(0.875) and 0.3 < t <= 0.35
+
+
+def test_person_calibration_puts_the_threshold_between_open_and_closed():
+    c = eyes.person_calibration([0.08, 0.1, 0.2, 0.3], [0.6, 0.7, 0.9])
+    assert c["ok"] and c["balanced_accuracy"] == pytest.approx(1.0)
+    assert c["threshold"] == pytest.approx(0.45)   # midway between the highest open and the lowest closed value
+
+
+def test_person_calibration_fails_when_closed_eyes_do_not_score_higher():
+    c = eyes.person_calibration([0.2, 0.3, 0.4], [0.1, 0.2, 0.3])
+    assert not c["ok"]
+
+
+def test_person_calibration_fails_with_an_empty_sample():
+    assert not eyes.person_calibration([], [0.9])["ok"] and eyes.person_calibration([], [0.9])["threshold"] is None
